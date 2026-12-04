@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Impressione sonora · Mappa</title>
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Jersey+25&family=IBM+Plex+Mono:ital@1&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+/* Mappa di restituzione per l'iPad nell'androne: a tutto schermo, senza pulsanti.
+   Nata dal prototipo mappa-impressione-sonora.html (prima Leaflet; ora MapLibre con il fondo OpenFreeMap, in grigio), ridisegnata come schermo LCD
+   e collegata al server: ogni impressione lasciata dai telefoni compare nel punto in cui è stata registrata. */
+@font-face{font-family:"Iosevka";src:url("fonts/iosevka-italic-400.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
+:root{--lcd:#FBFBF8;--ink:#111111;--ink2:#4a4a46;--ghost:#E4E4DE;--pri:#E0532C;--ton:#BE08E2;--seg:#0FAE0B;--imp:#E0532C;
+  --sans:'Inter',system-ui,sans-serif;--mono:'Iosevka','IBM Plex Mono',ui-monospace,monospace;--pixel:'Jersey 25','Courier New',monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.screen{position:fixed;inset:0;padding:10px;background:var(--ink)}
+#map{position:absolute;inset:10px;border-radius:4px;overflow:hidden;background:#e9e9e4}
+.maplibregl-map{font:inherit}
+.maplibregl-canvas{filter:grayscale(1) contrast(.92) brightness(1.04)}
+.maplibregl-ctrl-attrib{font-size:10px;background:rgba(251,251,248,.85)!important}
+.box{position:absolute;z-index:500;background:var(--lcd);border:2px solid var(--ink);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.022) 0 1px,transparent 1px 3px)}
+.title{left:24px;top:24px;padding:12px 16px 14px;min-width:290px;width:max-content}
+.title small{display:block;font-size:12.5px;line-height:1.35}
+.title h1{font-family:var(--pixel);font-weight:400;font-size:54px;line-height:.88;margin:12px 0 0;color:var(--pri)}
+.count{left:24px;bottom:24px;width:290px}
+.count .n{display:flex;align-items:flex-end;gap:12px;padding:12px 14px 10px}
+.count .n span{font-size:14px;line-height:1.25;padding-bottom:4px}
+.legend{border-top:2px solid var(--ink);padding:9px 14px;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.legend div{display:flex;align-items:center;gap:10px}
+.status{border-top:2px solid var(--ink);background:var(--ink);color:var(--lcd);padding:8px 14px;font-size:12px;display:flex;align-items:center;gap:9px}
+.status i{width:10px;height:10px;background:var(--seg);display:block;flex:none}
+.status.off i{background:var(--pri)}
+.seg7 .off{fill:var(--ghost)} .seg7 .on{fill:currentColor}
+.toast{position:absolute;z-index:600;top:24px;left:50%;transform:translateX(-50%);background:var(--seg);color:var(--ink);border:2px solid var(--ink);font-weight:600;padding:9px 16px;white-space:nowrap;visibility:hidden}
+.toast.show{visibility:visible}
+/* pannello dell'impressione aperta */
+.panel{right:24px;top:24px;width:340px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.panel[hidden]{display:none}
+.panel h2{font-family:var(--pixel);font-weight:400;font-size:44px;line-height:.9;margin:0}
+.panel .meta{font-size:13px}
+.panel .fig{width:100%;aspect-ratio:382/389;display:block;cursor:pointer;border:0;padding:0;background:none}
+.panel .fig svg{width:100%;height:100%;display:block}
+.panel .rows div{display:grid;grid-template-columns:12px minmax(0,1fr);gap:9px;align-items:center;border-top:1px solid var(--ghost);padding:5px 0;font-size:13px}
+.panel .rows i{width:12px;height:12px;display:block}
+.panel .rows .off{color:var(--ghost)} .panel .rows .off i{background:var(--ghost)!important}
+.panel .hint{font-family:var(--mono);font-style:italic;font-size:13px;line-height:1.35;margin:0;border-top:1px solid var(--ghost);padding-top:8px}
+.panel .bar{height:5px;background:var(--ghost)} .panel .bar div{height:100%;width:0;background:var(--ink)}
+.empty{left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 20px;max-width:420px;text-align:center;font-size:14px;line-height:1.45}
+.empty[hidden]{display:none}
+.empty b{font-family:var(--pixel);font-weight:400;font-size:30px;display:block;margin-bottom:6px}
+/* segni sulla mappa */
+.mk{position:relative;display:block;width:max-content;cursor:pointer}
+.mk svg{display:block}
+.mk .lab{position:absolute;left:100%;top:50%;transform:translate(3px,-50%);font:600 11px var(--sans);background:var(--lcd);padding:0 2px;white-space:nowrap}
+.mk.new::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid var(--pri);border-radius:50%;animation:ring 1.2s steps(3,end) 4}
+.mk.sel svg *{fill:var(--pri)}
+.here{font:600 13px var(--sans);background:var(--lcd);border:2px solid var(--ink);padding:3px 8px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+@keyframes ring{from{transform:scale(.4)}to{transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.mk.new::after{animation:none}}
+@media (max-width:900px){.title{width:220px}.title h1{font-size:40px}.count{width:220px}.panel{width:300px}}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div id="map" role="application" aria-label="Mappa delle impressioni sonore intorno alla SMS Rifredi"></div>
+
+  <div class="box title"><small>Firenze si ascolta · WILD:CARE<br>SMS Rifredi</small><h1>Impressione<br>sonora</h1></div>
+
+  <div class="box count">
+    <div class="n"><span id="cnt"></span><span>impressioni<br>lasciate</span></div>
+    <div class="legend">
+      <div><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#111"/></svg><span style="flex:1">cuscino · pianoforte</span><b id="nq">0</b></div>
+      <div><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><polygon points="0,7 18,0 18,14" fill="#111"/></svg><span style="flex:1">cono · corno</span><b id="nc">0</b></div>
+    </div>
+    <div class="status off" id="status"><i></i><span id="stxt">cerco il server…</span></div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="box empty" id="empty" hidden></div>
+
+  <aside class="box panel" id="panel" hidden aria-live="polite">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h2 id="ptitle"></h2><div class="meta" id="pmeta"></div></div><span id="pshape"></span></div>
+    <button type="button" class="fig" id="pfig" aria-label="Ascolta l'impressione"></button>
+    <div class="bar" aria-hidden="true"><div id="pbar"></div></div>
+    <div class="rows" id="prows"></div>
+    <p class="hint">Tocca la figura per ascoltarla di nuovo. Tocca la mappa per chiudere.</p>
+  </aside>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = (id) => document.getElementById(id);
+/* SMS Rifredi, via Vittorio Emanuele II 303 (coordinate del prototipo, da verificare sul posto) */
+const CENTER = [43.7969, 11.2447];
+const POLL_MS = 4000;
+/* server: ?server=https://indirizzo una volta (resta salvato), oppure lo stesso indirizzo se la mappa è servita dal server */
+const SERVER = (() => { let q = null; try { q = new URLSearchParams(location.search).get('server'); } catch (e) {}
+  try { if (q){ localStorage.setItem('impressione-server', q); return q.replace(/\/+$/, ''); } const s = localStorage.getItem('impressione-server'); if (s) return s; } catch (e) { if (q) return q.replace(/\/+$/, ''); }
+  return /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? location.origin : ''; })();
+const COL = { tonica: '#BE08E2', segnale: '#0FAE0B', soundmark: '#E0532C' };
+const NAME = { tonica: 'Tonica', segnale: 'Segnale', soundmark: 'Soundmark' };
+const KEYS = ['tonica', 'segnale', 'soundmark'];
+
+/* sette segmenti, come sui telefoni */
+const SEGMAP = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', ' ': '' };
+function seg7(str, h){ const segs = { a: [1.8, 1.5, 10.2, 1.5, 'h'], g: [1.8, 11, 10.2, 11, 'h'], d: [1.8, 20.5, 10.2, 20.5, 'h'], f: [1.5, 1.8, 1.5, 10.7, 'v'], b: [10.5, 1.8, 10.5, 10.7, 'v'], e: [1.5, 11.3, 1.5, 20.2, 'v'], c: [10.5, 11.3, 10.5, 20.2, 'v'] };
+  const poly = (x1, y1, x2, y2, o) => { const t = 1.25; return o === 'h' ? [x1, y1, x1 + t, y1 - t, x2 - t, y1 - t, x2, y1, x2 - t, y1 + t, x1 + t, y1 + t].join(' ') : [x1, y1, x1 + t, y1 + t, x1 + t, y2 - t, x1, y2, x1 - t, y2 - t, x1 - t, y1 + t].join(' '); };
+  let x = 0, body = ''; for (const ch of String(str)){ const on = SEGMAP[ch] || ''; for (const id in segs){ const [x1, y1, x2, y2, o] = segs[id]; body += '<polygon class="' + (on.includes(id) ? 'on' : 'off') + '" points="' + poly(x1 + x, y1, x2 + x, y2, o) + '"/>'; } x += 14; }
+  return '<svg class="seg7" height="' + h + '" viewBox="-1 0 ' + (x + 1) + ' 22" aria-hidden="true">' + body + '</svg>'; }
+
+/* ---------- la figura dell'impressione: stessa geometria della traccia complessiva sui telefoni ---------- */
+const TC = [188.2, 198.2];
+const TRAYS = [[188.2, 72], [277.9, 108.4], [264.0, 166.2], [268.0, 242.9], [143.0, 275.9], [109, 176]].map(([x, y]) => ({ len: Math.hypot(x - TC[0], y - TC[1]), th: Math.atan2(y - TC[1], x - TC[0]) }));
+const SB = { cx: 195, cy: 182 }, SS = { cx: 72.5, cy: 165.5 }, CHORD = 303;
+const STR = { vol: [[92, 302], [92, 302], [200.5, 226.5], [207, 302], [213.5, 377.5], [266.143, 303], [345, 303]],
+  pit: [[345, 302.892], [345, 302.892], [230.971, 195.457], [230.971, 246.987], [230.971, 298.518], [200.571, 304], [92, 304]] };
+const strD = (key, a) => { const p = STR[key].map(([x, y]) => [x, CHORD + (y - CHORD)*a]); return 'M' + p[0] + 'C' + p[1] + ' ' + p[2] + ' ' + p[3] + 'C' + p[4] + ' ' + p[5] + ' ' + p[6]; };
+const dash = (a) => a <= 0.001 ? ' visibility="hidden"' : (a >= 0.999 ? '' : ' pathLength="1" stroke-dasharray="' + a.toFixed(3) + ' 1"');
+const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+function figureSVG(it){
+  const g = [], l = [], ink = '#111111', L = it.layers || {};
+  const T = L.tonica, Sg = L.segnale, M = L.soundmark;
+  if (T && T.on){ const f = T.fig || {}, ang = num(f.ang, 0), mult = Array.isArray(f.mult) ? f.mult : [1, 1, 1, 1, 1, 1], tw = TRAYS.reduce((s, r) => s + r.len, 0); let acc = 0;
+    TRAYS.forEach((r, i) => { const L1 = r.len*num(mult[i], 1), th = r.th + ang, x2 = TC[0] + Math.cos(th)*L1, y2 = TC[1] + Math.sin(th)*L1, a = Math.max(0, Math.min(1, (num(T.frac, 1)*tw - acc)/r.len)); acc += r.len;
+      g.push('<line x1="' + TC[0] + '" y1="' + TC[1] + '" x2="' + x2 + '" y2="' + y2 + '"/>');
+      if (a > 0.001) l.push('<line x1="' + TC[0] + '" y1="' + TC[1] + '" x2="' + (TC[0] + Math.cos(th)*L1*a) + '" y2="' + (TC[1] + Math.sin(th)*L1*a) + '" stroke="' + ink + '"/>'); }); }
+  if (Sg && Sg.on){ const f = Sg.fig || {}, rB = num(f.rB, 112), rS = num(f.rS, 34.5), pb = 2*Math.PI*rB, ps = 2*Math.PI*rS, sf = num(Sg.frac, 1);
+    [[SB, rB, Math.min(1, sf*(pb + ps)/pb)], [SS, rS, Math.max(0, Math.min(1, (sf*(pb + ps) - pb)/ps))]].forEach(([c, r, a]) => {
+      const tr = ' transform="rotate(-90 ' + c.cx + ' ' + c.cy + ')"'; g.push('<circle cx="' + c.cx + '" cy="' + c.cy + '" r="' + r + '"/>'); l.push('<circle cx="' + c.cx + '" cy="' + c.cy + '" r="' + r + '"' + tr + ' stroke="' + ink + '" stroke-linecap="butt"' + dash(a) + '/>'); }); }
+  if (M && M.on){ const f = M.fig || {}, mf = num(M.frac, 1);
+    [['vol', num(f.aV, 1), Math.min(1, mf*2)], ['pit', num(f.aP, 1), Math.max(0, Math.min(1, mf*2 - 1))]].forEach(([k, a, fr]) => { const d = strD(k, a); g.push('<path d="' + d + '"/>'); l.push('<path d="' + d + '" stroke="' + ink + '"' + dash(fr) + '/>'); }); }
+  return '<svg viewBox="0 0 382 389" aria-hidden="true"><g fill="none" stroke="#E4E4DE" stroke-width="4" stroke-linecap="round">' + g.join('') + '</g><g fill="none" stroke-width="4" stroke-linecap="round">' + l.join('') + '</g></svg>';
+}
+
+/* ---------- mappa ---------- */
+/* fondo OpenFreeMap (stile positron, dati OpenStreetMap): gratuito, senza chiave e senza limiti di richieste.
+   CARTO ora chiede una chiave e i server di OpenStreetMap non vanno usati come fondo per un'app. */
+const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [CENTER[1], CENTER[0]], zoom: 17, maxZoom: 19.5, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: false } });
+map.touchZoomRotate.disableRotation();
+const pin = (html, lat, lon) => { const el = document.createElement('div'); el.innerHTML = html; return { el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lon, lat]).addTo(map) }; };
+pin('<div class="here" style="transform:none">SMS Rifredi · androne</div>', CENTER[0], CENTER[1]).el.style.pointerEvents = 'none';
+
+function markerHTML(it, isNew){ const lab = '<span class="lab">' + String(it.id).padStart(2, '0') + '</span>';
+  const shape = it.post === 'cono' ? '<svg width="34" height="24" viewBox="0 0 34 24"><polygon points="1,12 33,1 33,23" fill="#111" stroke="#FBFBF8" stroke-width="2"/></svg>'
+    : '<svg width="22" height="22" viewBox="0 0 22 22"><rect x="1" y="1" width="20" height="20" fill="#111" stroke="#FBFBF8" stroke-width="2"/></svg>';
+  return '<span class="mk' + (isNew ? ' new' : '') + '">' + shape + lab + '</span>'; }
+/* senza posizione, l'impressione si dispone a spirale intorno all'androne */
+/* impressioni registrate nello stesso punto (pochi metri) si aprono a ventaglio, per restare tutte toccabili */
+const placed = [];
+function where(it, i){ let p;
+  if (it.geo) p = [it.geo.lat, it.geo.lon]; else { const a = i*2.4, r = 0.00035 + 0.00006*i; p = [CENTER[0] + Math.sin(a)*r, CENTER[1] + Math.cos(a)*r*1.4]; }
+  const near = placed.filter((q) => Math.abs(q[0] - p[0]) < 0.00004 && Math.abs(q[1] - p[1]) < 0.00005).length; placed.push(p);
+  if (near){ const a = near*2.4, r = 0.00017*Math.sqrt(near); p = [p[0] + Math.sin(a)*r, p[1] + Math.cos(a)*r*1.4]; }
+  return p; }
+
+const items = [], markers = {}; let lastId = 0, open = null, first = true;
+function addItem(it, isNew){ items.push(it);
+  const [lat, lon] = where(it, items.length), p = pin(markerHTML(it, isNew), lat, lon);
+  p.el.setAttribute('role', 'button'); p.el.tabIndex = 0; p.el.setAttribute('aria-label', 'Impressione n. ' + it.id + ', ' + (it.post || ''));
+  const go = (e) => { e.stopPropagation(); openItem(it); };
+  p.el.addEventListener('click', go); p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
+  markers[it.id] = p.el; }
+function counts(){ $('cnt').innerHTML = '<span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">' + items.length + '</span>' + seg7(String(items.length).padStart(2, ' '), 64);
+  $('nq').textContent = items.filter((x) => x.post !== 'cono').length; $('nc').textContent = items.filter((x) => x.post === 'cono').length; }
+
+/* ---------- pannello e ascolto ---------- */
+const audio = new Audio(); audio.preload = 'auto';
+audio.addEventListener('timeupdate', () => { $('pbar').style.width = (audio.duration ? audio.currentTime/audio.duration*100 : 0) + '%'; });
+audio.addEventListener('ended', () => { $('pbar').style.width = '0'; });
+function openItem(it){
+  if (open && markers[open.id]) markers[open.id].querySelector('.mk').classList.remove('sel');
+  open = it; const el = markers[it.id]; if (el) el.querySelector('.mk').classList.add('sel');
+  const t = new Date(it.ora), hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  $('ptitle').textContent = 'n. ' + String(it.id).padStart(2, '0');
+  $('pmeta').textContent = hh + ' · ' + (it.post === 'cono' ? 'cono · corno' : 'cuscino · pianoforte') + (it.geo ? '' : ' · posizione mancante');
+  $('pshape').innerHTML = it.post === 'cono' ? '<svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><polygon points="1,12 33,1 33,23" fill="#E0532C"/></svg>' : '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="#E0532C"/></svg>';
+  $('pfig').innerHTML = figureSVG(it);
+  $('prows').innerHTML = KEYS.filter((k) => it.layers && it.layers[k]).map((k) => { const ly = it.layers[k];
+    return '<div class="' + (ly.on ? '' : 'off') + '"><i style="background:' + COL[k] + '"></i><span>' + NAME[k] + (ly.frac < 1 ? ' · incompleta' : '') + (ly.on ? '' : ' · spenta') + '</span></div>'; }).join('');
+  $('panel').hidden = false; play();
+}
+function play(){ if (!open) return; audio.src = SERVER + '/' + open.audio; audio.currentTime = 0; audio.play().catch(() => {}); }
+function closeItem(){ audio.pause(); if (open && markers[open.id]) markers[open.id].querySelector('.mk').classList.remove('sel'); open = null; $('panel').hidden = true; }
+$('pfig').addEventListener('click', () => { if (audio.paused) play(); else audio.pause(); });
+map.on('click', closeItem);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeItem(); });
+
+/* ---------- arrivi dal server ---------- */
+let toastT = 0;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4000); }
+function status(ok, t){ $('status').classList.toggle('off', !ok); $('stxt').textContent = t; }
+async function poll(){
+  if (!SERVER){ status(false, 'server non indicato'); $('empty').hidden = false;
+    $('empty').innerHTML = '<b>Server non collegato</b>Apri questa pagina dal server della mappa, oppure aggiungi all\'indirizzo <code>?server=</code> seguito dall\'indirizzo del server.'; return; }
+  try {
+    const r = await fetch(SERVER + '/api/impressioni?dopo=' + lastId, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), now = new Date(), hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    (j.impressioni || []).forEach((it) => { addItem(it, !first); lastId = Math.max(lastId, it.id); if (!first) toast('Nuova impressione n. ' + it.id + ' · ' + (it.post || '')); });
+    counts(); status(true, 'collegata al server · ' + hh);
+    $('empty').hidden = items.length > 0; if (!items.length) $('empty').innerHTML = '<b>In attesa</b>Le impressioni compariranno qui appena qualcuno tocca LASCIA sul telefono.';
+    first = false;
+  } catch (e) { status(false, 'server non raggiungibile · riprovo'); }
+  setTimeout(poll, POLL_MS);
+}
+counts(); poll();
+})();
+</script>
+</body>
+</html>
