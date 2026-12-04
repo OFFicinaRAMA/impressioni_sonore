@@ -707,6 +707,9 @@ function buildSlot(c, key, out, t0, live, sendBus, ignoreMute, liveEdit){
   if (key === 'tonica'){ dry = gn(c, 1 - st.wet); wet = gn(c, st.wet); n.connect(dry).connect(track); chainNodes(n, biq(c, 'lowpass', 2770, 0), conv(c, IR.tonica), wet, track); }
   else { dry = gn(c, 1); wet = gn(c, st.wet); n.connect(dry).connect(track); chainNodes(n, wet, conv(c, key === 'segnale' ? IR.plate : IR.room), track); }
   let fin = track; if (key === 'segnale'){ const p = c.createStereoPanner(); p.pan.value = 0.3; track.connect(p); fin = p; }
+  /* limitatore in fondo a ogni traccia, dopo il volume: anche con la figura del mix al massimo (×2) la traccia
+     non supera la soglia e non arriva al clip. Dopo, un clip morbido di sicurezza per i picchi più rapidi. */
+  { const L = dyn(c, TRACK_LIM, 20, 0, 0.002, 0.2), sc = safeClip(c); fin.connect(L.i); chainNodes(L.o, gn(c, dB(TRACK_LIM_TRIM)), sc); fin = sc; }
   fin.connect(out);
   const send = gn(c, st.send*SEND); fin.connect(send).connect(sendBus);
   if (live) live[key] = { track, dry, wet, origG, transGs, send, ignoreMute: !!ignoreMute, srcs: stops.filter((n) => n instanceof AudioBufferSourceNode) };
@@ -724,6 +727,8 @@ function setMixGains(st, origG, transGs, c){ const ws = stWeights(st), key = EK.
    Il DynamicsCompressor del browser aggiunge da solo un guadagno di compensazione (0,6 × la riduzione a 0 dBFS):
    lo togliamo con un trim, così compressore e limitatore riducono i picchi senza alzare il livello. */
 const MASTER_HEADROOM = -6, MASTER_MAKEUP = 5;
+/* limitatore di traccia: soglia in dBFS e correzione di livello, perché la traccia suoni come prima finché resta sotto soglia */
+const TRACK_LIM = -6, TRACK_LIM_TRIM = 0;
 function dyn(c, thr, ratio, knee, att, rel){ const cp = c.createDynamicsCompressor(); cp.threshold.value = thr; cp.ratio.value = ratio; cp.knee.value = knee; cp.attack.value = att; cp.release.value = rel;
   const makeup = 0.6*(-thr - (-thr)/ratio), out = gn(c, dB(-makeup)); cp.connect(out); return { i: cp, o: out }; }
 let SAFE = null;
