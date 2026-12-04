@@ -980,7 +980,7 @@ function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec');
   onFrame = () => { if (padFlash){ padFlash--; drawPad($('padc'), padF, l.c, padFlash % 2 ? 1 : 0, 0); } };
   recUI();
 }
-const ASK = { tonica: 'Che aspetto ha?', segnale: 'Che tinta conserva?', soundmark: 'Che cosa ti evoca?' };
+const ASK = { tonica: 'Che aspetto ha?', segnale: 'Che strumento potrebbe essere?', soundmark: 'Che cosa ti evoca?' };
 function recUI(){ const k = flowLayer(), st = S.layer[k], on = !!(REC && REC.on), ready = !!st.buf && !on;
   $('rtime').innerHTML = seg7('00:' + pad2(Math.floor(st.frac*REC_MS/1000)), 16);
   if (on) say('registro… premi REC per fermare'); else if (st.decoding) say('preparo il suono…');
