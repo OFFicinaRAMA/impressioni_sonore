@@ -136,7 +136,28 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 .screen[data-full="1"] .deck{display:none}
 @media (max-width:380px){ .deck{gap:4px;padding:0 10px 10px} .pkey{gap:4px;padding:0 3px} .pkey .lab{font-size:15px} .pkey svg.px{width:18px;height:18px} }
 @media (max-height:700px){ .pkey{height:48px} .lcd h1{font-size:38px} .recbox{height:124px} .opt{min-height:92px} }
-@media (prefers-reduced-motion:reduce){.blink{animation:none}.hint{animation:none;box-shadow:inset 0 0 0 4px var(--pri)}}
+/* indietro: una freccia pixel in testa a ogni schermata */
+.back{font-family:var(--pixel);font-size:30px;line-height:1;padding:0 8px 0 0;margin-left:-2px;color:var(--ink);cursor:pointer}
+.back[hidden]{display:none}
+#trans .back{position:absolute;left:12px;top:8px}
+/* superficie degli effetti dopo la registrazione: bordo che si accende e un dito che mostra il gesto */
+.pad.hint{animation:padhint 1s steps(2,end) infinite}
+@keyframes padhint{0%{box-shadow:0 0 0 4px var(--pri)}50%{box-shadow:0 0 0 0 var(--pri)}}
+.finger{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
+.pad.hint .finger{display:block}
+.finger svg{position:absolute;width:34px;height:46px;margin:-3px 0 0 -17px;animation:fingermove 3.2s steps(16,end) infinite}
+.finger i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid var(--pri);border-radius:50%;animation:fingermove 3.2s steps(16,end) infinite}
+@keyframes fingermove{0%{left:22%;top:74%}25%{left:44%;top:40%}50%{left:76%;top:26%}75%{left:58%;top:62%}100%{left:22%;top:74%}}
+/* conferma prima di lasciare l'impressione */
+dialog.conf{border:2px solid var(--ink);background:var(--lcd);color:var(--ink);padding:18px 16px 16px;max-width:min(340px,calc(100vw - 48px));border-radius:0;
+  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.022) 0 1px,transparent 1px 3px)}
+dialog.conf::backdrop{background:rgba(17,17,17,.55)}
+dialog.conf h2{font-family:var(--pixel);font-weight:400;font-size:34px;line-height:.95;margin:0 0 10px}
+dialog.conf p{margin:0 0 16px;font-size:14px;line-height:1.4}
+dialog.conf .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+dialog.conf .pkey{width:100%}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}.hint{animation:none;box-shadow:inset 0 0 0 4px var(--pri)}
+  .pad.hint{animation:none;box-shadow:0 0 0 4px var(--pri)} .finger svg,.finger i{animation:none;left:50%;top:50%}}
 </style>
 </head>
 <body>
@@ -147,7 +168,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
       <!-- 1 · tutorial -->
       <section class="scr" id="tut" aria-label="Come funziona">
         <div class="tbar" id="tbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="head"><span>Impressione sonora · SMS Rifredi</span><span class="cnt" id="tcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" id="tback" aria-label="Torna indietro">‹</button><span>Impressione sonora · SMS Rifredi</span><span class="cnt" id="tcnt"></span></div>
         <div class="vis" id="tvis" aria-hidden="true"></div>
         <div class="tcopy" aria-live="polite"><h1 id="ttitle"></h1><p class="txt" id="ttext"></p></div>
         <div class="foot"><button type="button" id="thint" class="tlink blink" style="text-align:left">tocca lo schermo per andare avanti</button><button type="button" id="tskip" class="tlink" style="text-decoration:underline">salta</button></div>
@@ -155,7 +176,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 
       <!-- 2 · postura -->
       <section class="scr" id="post" hidden aria-labelledby="ptitle">
-        <div class="head"><span>Prima di cominciare</span><span class="cnt" id="pcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span>Prima di cominciare</span><span class="cnt" id="pcnt"></span></div>
         <h2 id="ptitle">Come ascolti?</h2>
         <p class="txt">Determina il modo in cui ti collochi nello spazio e nell’ascolto</p>
         <svg class="pstage" id="pstage" viewBox="0 22 172 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Un cuscino e un cono nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione"></svg>
@@ -168,7 +189,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 
       <!-- 3 · transizione -->
       <section class="scr" id="trans" hidden aria-live="polite">
-        <div id="tnum"></div>
+        <button type="button" class="tlink back" aria-label="Torna indietro">‹</button><div id="tnum"></div>
         <div class="big" id="tico"></div>
         <h1 id="tname"></h1>
         <p class="txt" id="tdef"></p>
@@ -177,7 +198,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 
       <!-- 4 · registra e trasforma -->
       <section class="scr" id="rec" hidden aria-labelledby="rname">
-        <div class="head"><span class="chip" id="rico" style="width:26px;height:26px"></span><h2 id="rname" style="font-size:28px"></h2><span class="cnt" id="rcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span class="chip" id="rico" style="width:26px;height:26px"></span><h2 id="rname" style="font-size:28px"></h2><span class="cnt" id="rcnt"></span></div>
         <p class="q" id="rprompt"></p>
         <div class="recbox">
           <canvas id="scope" role="img" aria-label="Oscilloscopio: quello che stai registrando"></canvas>
@@ -185,7 +206,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
         </div>
         <div class="recrow"><span id="rtime"></span><span id="rstate" aria-live="polite"></span><input type="file" id="filein" accept="audio/*" hidden></div>
         <div class="padwrap">
-          <div class="pad wait" id="pad" tabindex="0" role="application" aria-label="Superficie degli effetti: muovi il dito, dove lo stacchi l'effetto resta impresso"><canvas id="padc"></canvas>
+          <div class="pad wait" id="pad" tabindex="0" role="application" aria-label="Superficie degli effetti: muovi il dito, dove lo stacchi l'effetto resta impresso"><canvas id="padc"></canvas><span class="finger" aria-hidden="true"><i></i><svg viewBox="0 0 34 46"><path d="M13 4.5a4 4 0 0 1 8 0V20h1.5a3.5 3.5 0 0 1 3.5 3.5V22a3 3 0 0 1 6 0v10c0 7-5 12-12 12h-2c-6 0-10.5-4.5-12-9l-3.2-8.6a3 3 0 0 1 5.4-2.6L13 28Z" fill="#111" stroke="#FBFBF8" stroke-width="2" stroke-linejoin="round"/></svg></span>
           <span class="edge t" id="eT"></span><span class="edge r" id="eR"></span><span class="edge b" id="eB"></span><span class="edge l" id="eL"></span></div>
         </div>
         <div class="foot"><span id="phint2"></span><span class="chip" id="rpost" style="margin-left:auto"></span></div>
@@ -193,7 +214,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 
       <!-- 5 · traccia complessiva -->
       <section class="scr" id="mix" hidden aria-labelledby="mtitle">
-        <div class="head"><span>Traccia complessiva</span><span class="cnt" id="mcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span>Traccia complessiva</span><span class="cnt" id="mcnt"></span></div>
         <p class="q" id="mhint" style="min-height:calc(3*1.35em)">Tocca una figura e trascina il dito.</p>
         <svg id="track" viewBox="0 0 382 389" tabindex="0" role="application" aria-label="Traccia: tocca la stella, i cerchi o le corde e trascina"></svg>
         <div class="mrows" id="mrows"></div>
@@ -209,6 +230,11 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
       </section>
     </div>
 
+    <dialog class="conf" id="conf" aria-labelledby="confT">
+      <h2 id="confT">Lasci l'impressione?</h2>
+      <p>Il mix verrà inviato alla mappa dell'androne così com'è. Dopo non si potrà più modificare.</p>
+      <div class="row"><button type="button" class="pkey" id="confNo"><span class="lab">NO</span></button><button type="button" class="pkey go" id="confSi"><span class="lab">SÌ</span></button></div>
+    </dialog>
     <div class="deck" role="group" aria-label="Comandi">
       <button class="pkey" id="kRec" type="button" aria-label="Registra"><span class="lab" aria-hidden="true">REC</span><span id="pxRec"></span></button>
       <button class="pkey" id="kPlay" type="button" aria-label="Ascolta"><span class="lab" aria-hidden="true">PLAY</span><span id="pxPlay"></span></button>
@@ -827,7 +853,7 @@ function stopVoices(){ clearTimeout(padStopT); engStop(); setPlayIcon(false); if
 /* ======================= NAVIGAZIONE E TASTI ======================= */
 let cur = null, frame = 0, onFrame = null;
 setInterval(() => { frame++; if (onFrame) onFrame(frame); }, FPS);
-function show(id){ document.querySelectorAll('.scr').forEach((s) => { s.hidden = s.id !== id; }); cur = id; kRec.classList.remove('hint'); stopVoices(); recAbort(); onFrame = null; frame = 0;
+function show(id){ document.querySelectorAll('.scr').forEach((s) => { s.hidden = s.id !== id; }); cur = id; kRec.classList.remove('hint'); kPlay.classList.remove('hint'); stopVoices(); recAbort(); onFrame = null; frame = 0;
   $('device').dataset.full = (id === 'tut' || id === 'trans' || id === 'fine') ? '1' : ''; }
 let layerIdx = 0; const flowLayer = () => KEYS[layerIdx];
 const kRec = $('kRec'), kPlay = $('kPlay'), kNext = $('kNext');
@@ -852,6 +878,7 @@ function tutGo(i){
   $('tbar').querySelectorAll('i').forEach((e, j) => { e.className = j < i ? 'on' : (j === i ? 'now' : ''); });
   $('tcnt').innerHTML = '<span class="sr">Passo ' + (i + 1) + ' di 6</span>' + seg7(pad2(i + 1) + '/06', 15);
   $('ttitle').textContent = s.t; $('ttext').textContent = s.d;
+  $('tback').hidden = i === 0;
   $('thint').textContent = i === TUT.length - 1 ? 'tocca per scegliere come ascolti' : 'tocca lo schermo per andare avanti';
   const vis = $('tvis'); vis.innerHTML = ''; vis._ic = null;
   if (s.v === 'ascolta') vis.innerHTML = '<svg class="full" viewBox="0 0 200 140">' + [18, 34, 50, 66].map((r, j) => '<circle data-r="' + j + '" cx="100" cy="70" r="' + r + '" fill="none" stroke="#E4E4DE" stroke-width="3" stroke-dasharray="2 6"/>').join('') + '<rect x="94" y="64" width="12" height="12" fill="#111"/></svg>';
@@ -948,10 +975,23 @@ kNext.addEventListener('pointerdown', () => { if (dis(kNext)) return; kNext.clas
     holdT = requestAnimationFrame(step); } });
 const endHold = () => { kNext.classList.remove('down'); if (holdStart > 0){ holdStart = 0; cancelAnimationFrame(holdT); $('nfill').style.width = '0'; } };
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => kNext.addEventListener(ev, endHold));
-kNext.addEventListener('click', (e) => { if (dis(kNext)){ SFX.play('error'); return; } SFX.play(cur === 'mix' ? 'done' : 'next');
+kNext.addEventListener('click', (e) => { if (dis(kNext)){ SFX.play('error'); return; } SFX.play(cur === 'mix' ? 'select' : 'next');
   if (cur === 'post'){ if (holdStart !== -1) startLayer(0); return; }
   if (cur === 'rec' && S.layer[flowLayer()].buf && !(REC && REC.on)) nextLayer();
-  else if (cur === 'mix') goFine(); });
+  else if (cur === 'mix') askLeave(); });
+const conf = $('conf');
+function askLeave(){ if (typeof conf.showModal === 'function') conf.showModal(); else if (confirm('Lasci l\'impressione? Dopo non si potrà più modificare.')) goFine(); }
+$('confNo').addEventListener('click', () => { SFX.play('blip'); conf.close(); });
+$('confSi').addEventListener('click', () => { conf.close(); SFX.play('done'); goFine(); });
+
+/* INDIETRO: una schermata alla volta. La transizione tra gli strati si salta: da uno strato si torna al precedente.
+   Registrazioni ed effetti restano come li avevi lasciati. */
+function goBack(){ if (REC && REC.on) return; SFX.play('blip');
+  if (cur === 'tut'){ if (tStep > 0) tutGo(tStep - 1); return; }
+  if (cur === 'post'){ show('tut'); tutGo(TUT.length - 1); return; }
+  if (cur === 'trans' || cur === 'rec'){ if (layerIdx > 0){ layerIdx--; goRec(); } else goPost(); return; }
+  if (cur === 'mix'){ layerIdx = 2; goRec(); } }
+document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goBack(); }));
 
 /* ======================= 3 · TRANSIZIONE ======================= */
 function startLayer(i){ layerIdx = i; const k = flowLayer(), prev = i > 0 ? KEYS[i - 1] : null; show('trans');
@@ -993,6 +1033,7 @@ function recUI(){ const k = flowLayer(), st = S.layer[k], on = !!(REC && REC.on)
   $('pad').classList.toggle('wait', !ready);
   $('phint2').textContent = !st.buf ? (on ? 'sto registrando' : 'prima registra il suono') : (st.pad ? 'effetto impresso · AVANTI per proseguire' : 'muovi il dito sulla superficie, oppure AVANTI');
   kRec.classList.toggle('rec-on', on); kRec.classList.toggle('hint', !st.buf && !on && !st.decoding);
+  $('pad').classList.toggle('hint', ready && !st.pad);
   $('rprompt').textContent = st.buf && !on ? 'Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ' + ASK[k] : L[k].prompt; $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', on ? 'Ferma la registrazione' : 'Registra');
   keys(cur === 'rec', ready, ready, k === 'soundmark' ? 'MIX' : 'AVANTI'); }
 /* Registrazione come nel prototipo v2: MediaRecorder per il suono, un contesto audio a parte alla frequenza nativa
@@ -1063,7 +1104,7 @@ let padF = null, padDown = false, padFlash = 0, padTrail = [];
 const pad = $('pad');
 function padPos(e){ const r = pad.getBoundingClientRect(); return { x: clamp((e.clientX - r.left)/r.width, 0, 1), y: clamp((e.clientY - r.top)/r.height, 0, 1) }; }
 function impress(f){ S.layer[flowLayer()].pad = { x: f.x, y: f.y }; }
-pad.addEventListener('pointerdown', (e) => { const k = flowLayer(); if (!S.layer[k].buf || (REC && REC.on)) return; pad.setPointerCapture(e.pointerId); padDown = true; padF = padPos(e); impress(padF);
+pad.addEventListener('pointerdown', (e) => { const k = flowLayer(); if (!S.layer[k].buf || (REC && REC.on)) return; pad.setPointerCapture(e.pointerId); padDown = true; padF = padPos(e); impress(padF); pad.classList.remove('hint');
   /* se il suono va già (anche avviato con PLAY) il dito cambia solo gli effetti, senza ricostruire né interrompere */
   clearTimeout(padStopT); if (!PLAY || PLAY.mode !== 'pad') engPlay([k], 'pad'); else engApply(k);
   drawPad($('padc'), padF, L[k].c, 0, 0); recUI(); });
@@ -1081,7 +1122,8 @@ kPlay.addEventListener('click', () => { if (dis(kPlay)){ SFX.play('error'); retu
   /* PLAY su un suono partito dal tocco lo tiene acceso; PLAY su un suono tenuto lo ferma */
   if (isPlaying() && !(PLAY.mode === 'pad' && !PLAY.held)){ stopVoices(); SFX.play('stop'); return; } SFX.play('play');
   if (cur === 'rec'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
-  if (cur === 'mix'){ if (engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
+  if (cur === 'mix'){ mixPlayed = true; if (engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
+let mixPlayed = false;
 
 /* ======================= 5 · TRACCIA COMPLESSIVA ======================= */
 let track = null, active = null, lastActive = 0;
@@ -1091,7 +1133,7 @@ const ROWS = [['tonica', 'Tonica', 'stella'], ['segnale', 'Segnale', 'cerchi'], 
    in qualsiasi combinazione; se si spengono tutti, tornano tutti accesi. LASCIA imprime solo gli strati accesi.
    Le figure si modificano solo mentre la traccia suona, così senti subito cosa cambi. */
 const MIXON = { tonica: true, segnale: true, soundmark: true };
-function goMix(){ show('mix'); $('mcnt').innerHTML = seg7('3/3', 15); keys(false, true, true, 'LASCIA');
+function goMix(){ show('mix'); mixPlayed = false; $('mcnt').innerHTML = seg7('3/3', 15); keys(false, true, true, 'LASCIA');
   KEYS.forEach((k) => { MIXON[k] = true; });
   track = makeTrack($('track'), () => S.layer);
   $('mrows').innerHTML = ROWS.map(([k, n]) => '<button type="button" class="mrow" id="row-' + k + '" data-k="' + k + '" aria-pressed="true"><i style="background:' + L[k].c + '"></i><span>' + n + (S.layer[k].frac < 1 ? ' <small style="color:#6b6b66">· incompleta</small>' : '') + '</span><span class="v" id="vol-' + k + '"></span><span class="v" id="vel-' + k + '"></span></button>').join('');
@@ -1110,6 +1152,7 @@ function toggleLayer(k){
 }
 const ownerOf = (a) => a === 'tonica' ? 'tonica' : (a.startsWith('seg') ? 'segnale' : 'soundmark');
 function mixUI(){ if (cur !== 'mix') return; const playing = isPlaying(), solo = KEYS.filter((x) => MIXON[x]);
+  kPlay.classList.toggle('hint', !playing && !mixPlayed);
   KEYS.forEach((k) => { const r = $('row-' + k); if (r){ r.setAttribute('aria-pressed', String(MIXON[k])); r.classList.toggle('off', !MIXON[k]); } });
   $('track').classList.toggle('locked', !playing);
   if (!active) $('mhint').textContent = !playing ? 'Premi PLAY: mentre la traccia suona puoi toccare le figure e modificarle.'
