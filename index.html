@@ -194,7 +194,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
       <!-- 5 · traccia complessiva -->
       <section class="scr" id="mix" hidden aria-labelledby="mtitle">
         <div class="head"><span>Traccia complessiva</span><span class="cnt" id="mcnt"></span></div>
-        <p class="q" id="mhint">Tocca una figura e trascina il dito.</p>
+        <p class="q" id="mhint" style="min-height:calc(3*1.35em)">Tocca una figura e trascina il dito.</p>
         <svg id="track" viewBox="0 0 382 389" tabindex="0" role="application" aria-label="Traccia: tocca la stella, i cerchi o le corde e trascina"></svg>
         <div class="mrows" id="mrows"></div>
       </section>
@@ -786,8 +786,12 @@ function loadDemo(){ const pos = { tonica: { x: 0.5, y: 0.05 }, segnale: { x: 0.
   KEYS.forEach((k) => { S.layer[k].pad = pos[k]; S.layer[k].buf = true; setSampleE(E2[k], v2synth(E2[k]), 'esempio'); engSetPad(k, pos[k]); engPrepare(k); }); }
 
 /* parametri del mix ricavati dalle figure */
+const TON_MIN = 0.55, TON_MAX = 1.6, TON_DRAG = 110;   // limiti del raggio e corsa del dito (unità del disegno) per andare da un estremo all'altro
 function params(k){ const st = S.layer[k];
-  if (k === 'tonica'){ const m = st.ton.mult; return { gain: clamp(Math.pow(2, st.ton.ang/Math.PI), 0.25, 2), rate: Math.pow(m.reduce((a, b) => a*b, 1), 1/m.length) }; } // ruotare = volume, allungare un raggio = pitch
+  /* ruotare = volume; allungare o accorciare un raggio = pitch. Prima il pitch era la media dei sei raggi e un raggio
+     tirato al massimo spostava appena l'8%: ora ogni raggio pesa intero, e un solo raggio all'estremo porta a ×2 o a ×0,5 */
+  if (k === 'tonica'){ const m = st.ton.mult, oct = m.reduce((a, v) => a + (v >= 1 ? Math.log2(v)/Math.log2(TON_MAX) : -Math.log2(v)/Math.log2(TON_MIN)), 0);
+    return { gain: clamp(Math.pow(2, st.ton.ang/Math.PI), 0.25, 2), rate: clamp(Math.pow(2, oct), 0.5, 2) }; }
   if (k === 'segnale') return { gain: Math.min(2, Math.pow(st.seg.rB/112, 1.5)), rate: 34.5/st.seg.rS };   // piccolo più grande = più lento e più grave
   return { gain: clamp(st.sm.aV, 0, 2), rate: Math.pow(2, st.sm.aP - 1) };                                  // corda più tesa = più acuta
 }
@@ -1116,18 +1120,22 @@ function readouts(){ KEYS.forEach((k) => { const p = params(k), db = Math.round(
   $('vol-' + k).innerHTML = 'vol ' + seg7((db >= 0 ? ' ' : '') + db, 15) + ' dB'; $('vel-' + k).innerHTML = 'pitch ' + seg7(p.rate.toFixed(1), 15) + '×'; });
   const owner = active ? (active === 'tonica' ? 'tonica' : (active.startsWith('seg') ? 'segnale' : 'soundmark')) : null;
   KEYS.forEach((k) => $('row-' + k).classList.toggle('on', k === owner));
-  if (!active){ mixUI(); return; } $('mhint').textContent = ({ tonica: 'Stella: ruotala per il volume; allunga o accorcia il raggio che tieni per il pitch.',
+  if (!active){ mixUI(); return; } $('mhint').textContent = ({ tonica: 'Stella: girala per il volume, tira un raggio verso fuori o verso il centro per il pitch.',
     segB: 'Cerchio grande: allargalo o stringilo per il volume del segnale.', segS: 'Cerchio piccolo: più grande è più grave e lento, più piccolo più acuto.',
     smV: 'Corda bassa: tirala per il volume del soundmark.', smP: 'Corda alta: più tesa suona più acuta.' })[active]; }
 function svgPt(e){ const svg = $('track'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 let drag = null;
 $('track').addEventListener('pointerdown', (e) => { if (!isPlaying()){ SFX.play('error'); const m = $('mhint'); m.classList.remove('blink'); void m.offsetWidth; m.classList.add('blink'); setTimeout(() => m.classList.remove('blink'), 1600); return; } const p = svgPt(e), h = track.hit(p.x, p.y); if (!h) return; $('track').setPointerCapture(e.pointerId); active = h; lastHit = h; SFX.play('select');
-  const st = S.layer; drag = { x: p.x, y: p.y, phi: Math.atan2(p.y - TC[1], p.x - TC[0]), m: Object.assign({}, st.soundmark.sm) }; readouts(); track.render(frame, active, isPlaying()); });
+  const st = S.layer; drag = { x: p.x, y: p.y, phi: Math.atan2(p.y - TC[1], p.x - TC[0]), r0: Math.hypot(p.x - TC[0], p.y - TC[1]), mode: null, ang0: st.tonica.ton.ang, mult0: st.tonica.ton.mult.slice(), m: Object.assign({}, st.soundmark.sm) }; readouts(); track.render(frame, active, isPlaying()); });
 $('track').addEventListener('pointermove', (e) => { if (!drag) return; const p = svgPt(e), dx = p.x - drag.x, dy = p.y - drag.y, st = S.layer;
-  if (active === 'tonica'){ const T = st.tonica.ton, r = TRAYS[T.ti], phi = Math.atan2(p.y - TC[1], p.x - TC[0]); let dp = phi - drag.phi;
-    if (dp > Math.PI) dp -= 2*Math.PI; if (dp < -Math.PI) dp += 2*Math.PI; drag.phi = phi;
-    T.ang = clamp(T.ang + dp, -2*Math.PI, Math.PI);                                         // la stella ruota col dito: volume
-    T.mult[T.ti] = clamp(Math.hypot(p.x - TC[0], p.y - TC[1])/r.len, 0.4, 1.6); }           // il raggio toccato segue il dito: pitch
+  /* stella: nei primi millimetri si capisce se il dito va lungo il raggio (pitch) o gira intorno (volume), e per tutto
+     il gesto conta solo quello, così allungando il raggio il volume non si sposta. Il raggio non segue la posizione
+     assoluta del dito ma lo spostamento: si parte da dove si tocca e il dito può uscire dalla figura e dallo schermo. */
+  if (active === 'tonica'){ const T = st.tonica.ton, phi = Math.atan2(p.y - TC[1], p.x - TC[0]), rr = Math.hypot(p.x - TC[0], p.y - TC[1]);
+    if (!drag.mode && Math.hypot(dx, dy) > 7){ const ux = Math.cos(drag.phi), uy = Math.sin(drag.phi); drag.mode = Math.abs(dx*ux + dy*uy) >= Math.abs(-dx*uy + dy*ux) ? 'pitch' : 'vol'; }
+    if (drag.mode === 'vol'){ let dp = phi - drag.phi; if (dp > Math.PI) dp -= 2*Math.PI; if (dp < -Math.PI) dp += 2*Math.PI; drag.phi = phi;
+      T.ang = clamp(T.ang + dp, -2*Math.PI, Math.PI); }                                        // la stella ruota col dito: volume
+    if (drag.mode === 'pitch') T.mult[T.ti] = clamp(drag.mult0[T.ti] + (rr - drag.r0)*(TON_MAX - TON_MIN)/TON_DRAG, TON_MIN, TON_MAX); }   // il raggio si allunga col dito: pitch
   if (active === 'segB') st.segnale.seg.rB = clamp(Math.hypot(p.x - SB.cx, p.y - SB.cy), 50, 160);          // il cerchio segue il dito
   if (active === 'segS') st.segnale.seg.rS = clamp(Math.hypot(p.x - SS.cx, p.y - SS.cy), 12, 70);
   if (active === 'smV') st.soundmark.sm.aV = clamp(drag.m.aV - dy/70, 0.15, 2);
@@ -1138,7 +1146,7 @@ $('track').addEventListener('keydown', (e) => { if (!isPlaying() && e.key !== 'T
   if (e.key === 'Tab') return; e.preventDefault();
   if (e.key === 'Enter' || e.key === ' '){ active = order[(order.indexOf(active) + 1) % order.length]; readouts(); return; }
   if (!active) return; const up = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!up) return; const st = S.layer;
-  if (active === 'tonica'){ const T = st.tonica.ton; if (T.ti < 0) T.ti = 0; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') T.mult[T.ti] = clamp(T.mult[T.ti] + up*0.08, 0.4, 1.6); else T.ang = clamp(T.ang + up*0.2, -2*Math.PI, Math.PI); }
+  if (active === 'tonica'){ const T = st.tonica.ton; if (T.ti < 0) T.ti = 0; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') T.mult[T.ti] = clamp(T.mult[T.ti] + up*0.08, TON_MIN, TON_MAX); else T.ang = clamp(T.ang + up*0.2, -2*Math.PI, Math.PI); }
   if (active === 'segB') st.segnale.seg.rB = clamp(st.segnale.seg.rB + up*6, 50, 160);
   if (active === 'segS') st.segnale.seg.rS = clamp(st.segnale.seg.rS + up*3, 12, 70);
   if (active === 'smV') st.soundmark.sm.aV = clamp(st.soundmark.sm.aV + up*0.1, 0.15, 2);
