@@ -97,6 +97,21 @@ body{overflow-wrap:break-word}
 .recbox .build{display:grid;place-items:center;padding:6px}
 .recbox .build .ico{width:auto;height:100%;max-width:100%;aspect-ratio:1}
 .recrow{display:flex;align-items:center;gap:10px;flex:none;font-size:12.5px}
+/* schermata REC: consegna più grande, oscilloscopio in una fascia lunga, figura che si riempie in un riquadro grande in basso */
+.q.big{font-size:21px;line-height:1.38;margin:10px 0 14px}
+
+.scopebox canvas{width:100%;height:100%;display:block}
+/* Tre zone sempre distinte: in alto l'indicazione, al centro le informazioni (oscilloscopio, tempo, figura) raccolte
+   in un blocco compatto, in basso i comandi. Dentro una zona gli elementi stanno vicini; tra le zone c'è aria. */
+.stage{flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;--sh:96px;--S:min(100cqw,calc(100cqh - var(--sh) - 64px))}
+.stage>*{width:var(--S)}
+.scopebox{flex:none;height:var(--sh);border:2px solid var(--ink)}
+.stage .recrow{min-height:22px}
+/* il riquadro della figura è un quadrato, largo quanto l'oscilloscopio, con dentro il cerchio e la figura */
+.buildbox{flex:none;height:var(--S);border:2px solid var(--ink);display:grid;place-items:center;padding:6px}
+.buildbox .build{width:100%;height:100%;display:grid;place-items:center}
+.buildbox .build .ico{width:100%;height:100%}
+#fx .padwrap{padding-top:6px}
 .padwrap{position:relative;flex:1 1 auto;min-height:140px;display:grid;place-items:center;container-type:size;overflow:hidden}
 .pad{position:relative;width:min(calc(100cqw - 44px),calc(100cqh - 44px));aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .pad canvas{width:100%;height:100%;display:block}
@@ -135,7 +150,7 @@ button.mrow:focus-visible{outline:2px solid var(--ton);outline-offset:-2px}
 .pkey.rec-on{--kc:var(--pri)}
 .screen[data-full="1"] .deck{display:none}
 @media (max-width:380px){ .deck{gap:4px;padding:0 10px 10px} .pkey{gap:4px;padding:0 3px} .pkey .lab{font-size:15px} .pkey svg.px{width:18px;height:18px} }
-@media (max-height:700px){ .pkey{height:48px} .lcd h1{font-size:38px} .recbox{height:124px} .opt{min-height:92px} }
+@media (max-height:700px){ .pkey{height:48px} .lcd h1{font-size:38px} .recbox{height:124px} .opt{min-height:92px} .q.big{font-size:18px;margin:6px 0 8px} .stage{--sh:76px} }
 /* indietro: una freccia pixel in testa a ogni schermata */
 .back{font-family:var(--pixel);font-size:30px;line-height:1;padding:0 8px 0 0;margin-left:-2px;color:var(--ink);cursor:pointer}
 .back[hidden]{display:none}
@@ -181,10 +196,10 @@ dialog.conf .pkey{width:100%}
         <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span>Prima di cominciare</span><span class="cnt" id="pcnt"></span></div>
         <h2 id="ptitle">Come ascolti?</h2>
         <p class="txt">Determina il modo in cui ti collochi nello spazio e nell’ascolto</p>
-        <svg class="pstage" id="pstage" viewBox="0 22 172 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Un cuscino e un cono nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione"></svg>
+        <svg class="pstage" id="pstage" viewBox="0 22 172 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Un quadrato (cuscino) e un triangolo (cono) nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione"></svg>
         <div class="opts" role="group" aria-label="Postura d'ascolto">
-          <button class="opt" type="button" data-v="cuscino" aria-pressed="false"><b>Cuscino</b><span>ti siedi, ascolti tutto intorno</span><span class="ins">→ meditativo</span></button>
-          <button class="opt" type="button" data-v="cono" aria-pressed="false"><b>Cono</b><span>resti in piedi, ascolti in una direzione</span><span class="ins">→ dinamico</span></button>
+          <button class="opt" type="button" data-v="cuscino" aria-pressed="false"><b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><rect x="1" y="1" width="12" height="12" fill="#111"/></svg>Cuscino</b><span>ti siedi, ascolti tutto intorno</span><span class="ins">→ meditativo</span></button>
+          <button class="opt" type="button" data-v="cono" aria-pressed="false"><b><svg width="19" height="14" viewBox="0 0 19 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><polygon points="0,7 19,0 19,14" fill="#111"/></svg>Cono</b><span>resti in piedi, ascolti in una direzione</span><span class="ins">→ dinamico</span></button>
         </div>
         <div class="foot"><span id="phint">scegli una forma</span></div>
       </section>
@@ -198,20 +213,27 @@ dialog.conf .pkey{width:100%}
         <p class="txt blink" style="font-size:12px">avanti</p>
       </section>
 
-      <!-- 4 · registra e trasforma -->
+      <!-- 4a · registra: prima si legge che cosa ascoltare, poi REC -->
       <section class="scr" id="rec" hidden aria-labelledby="rname">
         <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span class="chip" id="rico" style="width:26px;height:26px"></span><h2 id="rname" style="font-size:28px"></h2><span class="cnt" id="rcnt"></span></div>
-        <p class="q" id="rprompt"></p>
-        <div class="recbox">
-          <canvas id="scope" role="img" aria-label="Oscilloscopio: quello che stai registrando"></canvas>
-          <div class="build" id="build" role="img" aria-label="La figura dello strato si disegna mentre registri"></div>
-        </div>
+        <p class="q big" id="rprompt"></p>
+        <div class="stage">
+        <div class="scopebox"><canvas id="scope" role="img" aria-label="Oscilloscopio: quello che sente il microfono"></canvas></div>
         <div class="recrow"><span id="rtime"></span><span id="rstate" aria-live="polite"></span><input type="file" id="filein" accept="audio/*" hidden></div>
+        <div class="buildbox"><div class="build" id="build" role="img" aria-label="La figura dello strato si riempie mentre registri"></div></div>
+        </div>
+        <div class="foot"><span id="rhint"></span><span class="chip post" id="rpost" style="margin-left:auto"></span></div>
+      </section>
+
+      <!-- 4b · trasforma: il dito sulla superficie degli effetti -->
+      <section class="scr" id="fx" hidden aria-labelledby="xname">
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span class="chip" id="xico" style="width:26px;height:26px"></span><h2 id="xname" style="font-size:28px"></h2><span class="cnt" id="xcnt"></span></div>
+        <p class="q big" id="xprompt"></p>
         <div class="padwrap">
           <div class="pad wait" id="pad" tabindex="0" role="application" aria-label="Superficie degli effetti: muovi il dito, dove lo stacchi l'effetto resta impresso"><canvas id="padc"></canvas><span class="finger" aria-hidden="true"><i></i><svg viewBox="0 0 34 46"><path d="M13 4.5a4 4 0 0 1 8 0V20h1.5a3.5 3.5 0 0 1 3.5 3.5V22a3 3 0 0 1 6 0v10c0 7-5 12-12 12h-2c-6 0-10.5-4.5-12-9l-3.2-8.6a3 3 0 0 1 5.4-2.6L13 28Z" fill="#111" stroke="#FBFBF8" stroke-width="2" stroke-linejoin="round"/></svg></span>
           <span class="edge t" id="eT"></span><span class="edge r" id="eR"></span><span class="edge b" id="eB"></span><span class="edge l" id="eL"></span></div>
         </div>
-        <div class="foot"><span id="phint2"></span><span class="chip" id="rpost" style="margin-left:auto"></span></div>
+        <div class="foot"><span id="phint2"></span><span class="chip post" id="xpost" style="margin-left:auto"></span></div>
       </section>
 
       <!-- 5 · traccia complessiva -->
@@ -918,24 +940,15 @@ $('tut').addEventListener('click', (e) => { if (e.target.id === 'tskip'){ e.stop
    col cuscino gli archi si accendono interi, dall'esterno verso il centro (ascolti tutto intorno);
    col cono si accende solo lo spicchio davanti alla sua bocca e le onde entrano nel cono (ascolti in una direzione). */
 const PC = [86, 110], RINGS = [84, 70, 55, 40], NSEG = 24, SEG = 2*Math.PI/NSEG;
-/* il cono: punta vicino al centro, bocca rivolta in alto a sinistra */
-const CTIP = [101, 92], CMOUTH = [70, 61], CDIR = Math.atan2(CMOUTH[1] - PC[1], CMOUTH[0] - PC[0]);
+/* cuscino = quadrato, cono = triangolo: le stesse forme dei segni sulla mappa dell'androne.
+   Il triangolo ha la punta a sinistra (l'orecchio) e la base a destra (la bocca): le onde del cono entrano da destra. */
+const CDIR = 0;
 const segPath = (r, k) => { const a0 = k*SEG + 0.06, a1 = (k + 1)*SEG - 0.06;
   return 'M' + (PC[0] + r*Math.cos(a0)).toFixed(1) + ' ' + (PC[1] + r*Math.sin(a0)).toFixed(1) + ' A' + r + ' ' + r + ' 0 0 1 ' + (PC[0] + r*Math.cos(a1)).toFixed(1) + ' ' + (PC[1] + r*Math.sin(a1)).toFixed(1); };
 const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 const inBeam = (k) => angDiff((k + 0.5)*SEG, CDIR) < 0.42;
-/* l'arco più interno passa sotto il cono: davanti alla bocca non viene stampato */
-const segShown = (ri, k) => !(ri === 3 && inBeam(k));
-function coneShape(){ const dx = CMOUTH[0] - CTIP[0], dy = CMOUTH[1] - CTIP[1], L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, nx = -uy, ny = ux;
-  const P = (t, w) => [CTIP[0] + ux*t + nx*w, CTIP[1] + uy*t + ny*w], f = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-  const a = P(0, 2.4), b = P(0, -2.4), c1 = P(L*0.62, 5), m1 = P(L, 15), c2 = P(L*0.62, -5), m2 = P(L, -15);
-  const body = 'M' + f(a) + ' Q' + f(c1) + ' ' + f(m1) + ' L' + f(m2) + ' Q' + f(c2) + ' ' + f(b) + ' Z';
-  const rot = Math.atan2(uy, ux)*180/Math.PI, earpiece = P(-6, 0);
-  return { body, mouth: '<ellipse cx="' + CMOUTH[0] + '" cy="' + CMOUTH[1] + '" rx="4.2" ry="15" transform="rotate(' + rot.toFixed(1) + ' ' + CMOUTH[0] + ' ' + CMOUTH[1] + ')"/>',
-    ear: 'M' + f(P(0, 0)) + ' L' + f(earpiece) }; }
-const CONE = coneShape();
-/* il cuscino sta al centro del campo, con il bottone della trapuntatura */
-const CUSHION_D = 'M56 100 Q86 105 116 100 Q111 110 116 120 Q86 115 56 120 Q61 110 56 100 Z';
+const segShown = () => true;
+const SQUARE = '<rect x="66" y="90" width="40" height="40"', TRIANGLE = '<polygon points="56,110 116,88 116,132"';
 const GHOST = '#EAEAE5', INK = '#111111', ACC = '#E0532C';
 function drawPosture(sel, f){
   /* quale strumento è acceso: scelto, oppure a turno ogni 1,5 s */
@@ -952,13 +965,9 @@ function drawPosture(sel, f){
   RINGS.forEach((r, ri) => { for (let k = 0; k < NSEG; k++){ if (!segShown(ri, k)) continue;
     h += '<path d="' + segPath(r, k) + '" stroke="' + (lit[ri + ':' + k] ? ACC : GHOST) + '" stroke-width="3.4"/>'; } });
   h += '</g>';
-  /* cuscino */
-  h += '<path d="' + CUSHION_D + '" fill="' + (cushionOn ? INK : 'none') + '" stroke="' + (cushionOn ? INK : GHOST) + '" stroke-width="2.4" stroke-linejoin="round"/>'
-    + '<circle cx="86" cy="110" r="1.8" fill="' + (cushionOn ? '#FBFBF8' : GHOST) + '"/>';
-  /* cono */
-  h += '<g stroke-linejoin="round" stroke-linecap="round"><path d="' + CONE.body + '" fill="' + (coneOn ? INK : '#FBFBF8') + '" stroke="' + (coneOn ? INK : GHOST) + '" stroke-width="2.4"/>'
-    + '<path d="' + CONE.ear + '" stroke="' + (coneOn ? INK : GHOST) + '" stroke-width="3"/>'
-    + CONE.mouth.replace('<ellipse', '<ellipse fill="#FBFBF8" stroke="' + (coneOn ? INK : GHOST) + '" stroke-width="2.4"') + '</g>';
+  /* le due forme si alternano nello stesso punto al centro del campo: compare solo quella accesa, nera come sulla mappa */
+  const shape = (d) => d + ' fill="' + INK + '"/>';
+  h += (coneOn && !cushionOn) ? shape(TRIANGLE) : shape(SQUARE);
   $('pstage').innerHTML = h;
 }
 function goPost(){ clearTimeout(tTimer); show('post'); $('pcnt').innerHTML = seg7('0/3', 15); keys(false, false, !!S.post, 'AVANTI');
@@ -979,7 +988,8 @@ const endHold = () => { kNext.classList.remove('down'); if (holdStart > 0){ hold
 ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => kNext.addEventListener(ev, endHold));
 kNext.addEventListener('click', (e) => { if (dis(kNext)){ SFX.play('error'); return; } SFX.play(cur === 'mix' ? 'select' : 'next');
   if (cur === 'post'){ if (holdStart !== -1) startLayer(0); return; }
-  if (cur === 'rec' && S.layer[flowLayer()].buf && !(REC && REC.on)) nextLayer();
+  if (cur === 'rec' && S.layer[flowLayer()].buf && !(REC && REC.on)) goFx();
+  else if (cur === 'fx') nextLayer();
   else if (cur === 'mix') askLeave(); });
 const conf = $('conf');
 function askLeave(){ if (typeof conf.showModal === 'function') conf.showModal(); else if (confirm('Lasci l\'impressione? Dopo non si potrà più modificare.')) goFine(); }
@@ -991,8 +1001,9 @@ $('confSi').addEventListener('click', () => { conf.close(); SFX.play('done'); go
 function goBack(){ if (REC && REC.on) return; SFX.play('blip');
   if (cur === 'tut'){ if (tStep > 0) tutGo(tStep - 1); return; }
   if (cur === 'post'){ show('tut'); tutGo(TUT.length - 1); return; }
-  if (cur === 'trans' || cur === 'rec'){ if (layerIdx > 0){ layerIdx--; goRec(); } else goPost(); return; }
-  if (cur === 'mix'){ layerIdx = 2; goRec(); } }
+  if (cur === 'fx'){ goRec(); return; }
+  if (cur === 'trans' || cur === 'rec'){ if (layerIdx > 0){ layerIdx--; goFx(); } else goPost(); return; }
+  if (cur === 'mix'){ layerIdx = 2; goFx(); } }
 document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goBack(); }));
 
 /* ======================= 3 · TRANSIZIONE ======================= */
@@ -1015,29 +1026,38 @@ $('trans').addEventListener('click', () => { SFX.play('blip'); goRec(); });
 /* REC avvia, REC di nuovo ferma. La figura si disegna mentre registri: completa = 8 secondi.
    Se fermi prima, la figura resta incompleta e il suono dura quanto hai registrato. */
 let REC = null, buildIcon = null, padStopT = 0;
-function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec');
-  makeIcon($('rico'), k, l.c, 4).segs(() => true);
-  $('rname').textContent = l.name; $('rprompt').textContent = l.prompt;
-  $('rcnt').innerHTML = '<span class="sr">Strato ' + l.n + ' di 3</span>' + seg7(l.n + '/3', 15);
-  $('rpost').innerHTML = (S.post === 'cono' ? '<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><polygon points="1,6 15,1 15,11" fill="none" stroke="#111" stroke-width="1.6"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="none" stroke="#111" stroke-width="1.6"/></svg>') + ' ' + (S.post || '') + ' · ' + (S.post ? POST[S.post].ins : '');
-  ['t', 'r', 'b', 'l'].forEach((e) => { $('e' + e.toUpperCase()).innerHTML = '<span style="width:8px;height:8px;background:' + (e === 'b' ? '#111' : l.c) + ';display:inline-block"></span>' + l.edges[e]; });
+function layerHead(pre){ const k = flowLayer(), l = L[k];
+  makeIcon($(pre + 'ico'), k, l.c, 4).segs(() => true); $(pre + 'name').textContent = l.name;
+  $(pre + 'cnt').innerHTML = '<span class="sr">Strato ' + l.n + ' di 3</span>' + seg7(l.n + '/3', 15);
+  $(pre + 'post').innerHTML = postChip(); }
+function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec'); layerHead('r');
+  $('rprompt').textContent = l.prompt;
   buildIcon = makeIcon($('build'), k, l.c, 4, true); buildIcon.frac(st.frac); buildIcon.rot(st.recAng || 0, false); say('');
-  padF = st.pad; drawPad($('padc'), padF, l.c, 0, 0); drawScope($('scope'), null, null);
-  onFrame = () => { if (padFlash){ padFlash--; drawPad($('padc'), padF, l.c, padFlash % 2 ? 1 : 0, 0); } };
-  recUI();
+  drawScope($('scope'), null, null); recUI();
 }
+/* seconda schermata dello strato: la superficie degli effetti, più grande */
+function goFx(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('fx'); layerHead('x');
+  $('xprompt').textContent = 'Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ' + ASK[k];
+  ['t', 'r', 'b', 'l'].forEach((e) => { $('e' + e.toUpperCase()).innerHTML = '<span style="width:8px;height:8px;background:' + (e === 'b' ? '#111' : l.c) + ';display:inline-block"></span>' + l.edges[e]; });
+  padF = st.pad; drawPad($('padc'), padF, l.c, 0, 0);
+  onFrame = () => { if (padFlash){ padFlash--; drawPad($('padc'), padF, l.c, padFlash % 2 ? 1 : 0, 0); } };
+  fxUI();
+}
+const postChip = () => (S.post === 'cono' ? '<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><polygon points="0,6 16,0 16,12" fill="#111"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="0" y="0" width="12" height="12" fill="#111"/></svg>') + ' ' + (S.post || '') + ' · ' + (S.post ? POST[S.post].ins : '');
 const ASK = { tonica: 'Che aspetto ha?', segnale: 'Che strumento potrebbe essere?', soundmark: 'Che cosa ti evoca?' };
-function recUI(){ const k = flowLayer(), st = S.layer[k], on = !!(REC && REC.on), ready = !!st.buf && !on;
+function recUI(){ if (cur === 'fx') return fxUI(); if (cur !== 'rec') return; const k = flowLayer(), st = S.layer[k], on = !!(REC && REC.on), ready = !!st.buf && !on;
   $('rtime').innerHTML = seg7('00:' + pad2(Math.floor(st.frac*REC_MS/1000)), 16);
   if (on) say('registro… premi REC per fermare'); else if (st.decoding) say('preparo il suono…');
   else if (st.buf) say('per registrare di nuovo schiacciare REC');
   else if (!recStarting && !$('rstate').textContent) say('premi REC per registrare');
-  $('pad').classList.toggle('wait', !ready);
-  $('phint2').textContent = !st.buf ? (on ? 'sto registrando' : 'prima registra il suono') : (st.pad ? 'effetto impresso · AVANTI per proseguire' : 'muovi il dito sulla superficie, oppure AVANTI');
+  $('rhint').textContent = on ? 'sto registrando' : (st.buf ? 'registrato · AVANTI per gli effetti' : 'leggi, ascolta, poi premi REC');
   kRec.classList.toggle('rec-on', on); kRec.classList.toggle('hint', !st.buf && !on && !st.decoding);
-  $('pad').classList.toggle('hint', ready && !st.pad);
-  $('rprompt').textContent = st.buf && !on ? 'Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ' + ASK[k] : L[k].prompt; $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', on ? 'Ferma la registrazione' : 'Registra');
-  keys(cur === 'rec', ready, ready, k === 'soundmark' ? 'MIX' : 'AVANTI'); }
+  $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', on ? 'Ferma la registrazione' : 'Registra');
+  keys(true, ready, ready, 'AVANTI'); }
+function fxUI(){ const k = flowLayer(), st = S.layer[k], ready = !!st.buf;
+  $('pad').classList.toggle('wait', !ready); $('pad').classList.toggle('hint', ready && !st.pad);
+  $('phint2').textContent = st.pad ? 'effetto impresso · AVANTI per proseguire' : 'muovi il dito sulla superficie, oppure AVANTI';
+  keys(false, ready, ready, k === 'soundmark' ? 'MIX' : 'AVANTI'); }
 /* Registrazione come nel prototipo v2: MediaRecorder per il suono, un contesto audio a parte alla frequenza nativa
    del microfono per l'oscilloscopio (molti Android rifiutano di collegarlo a un contesto a 44,1 kHz).
    Nessun suono di prova: se il microfono non c'è, si può scegliere un file. */
@@ -1123,7 +1143,7 @@ function nextLayer(){ if (layerIdx < 2) startLayer(layerIdx + 1); else goMix(); 
 kPlay.addEventListener('click', () => { if (dis(kPlay)){ SFX.play('error'); return; } ac();
   /* PLAY su un suono partito dal tocco lo tiene acceso; PLAY su un suono tenuto lo ferma */
   if (isPlaying() && !(PLAY.mode === 'pad' && !PLAY.held)){ stopVoices(); SFX.play('stop'); return; } SFX.play('play');
-  if (cur === 'rec'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
+  if (cur === 'rec' || cur === 'fx'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
   if (cur === 'mix'){ mixPlayed = true; if (engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
 let mixPlayed = false;
 
@@ -1253,7 +1273,7 @@ function goFine(){ show('fine'); keys(false, false, false); lastWav = null;
 $('fretry').addEventListener('click', () => sendImpression());
 $('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.demo = false; lastWav = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
 
-window.addEventListener('resize', () => { if (cur === 'rec'){ drawPad($('padc'), padF, L[flowLayer()].c, 0, 0); drawScope($('scope'), null, null); } });
+window.addEventListener('resize', () => { if (cur === 'fx') drawPad($('padc'), padF, L[flowLayer()].c, 0, 0); if (cur === 'rec') drawScope($('scope'), null, null); });
 
 /* per le prove dalla console del browser */
 window.__impressione = { ES, padWeights, get PLAY(){ return PLAY; }, get ctx(){ return ctx; } };
