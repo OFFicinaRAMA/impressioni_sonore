@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Impressione sonora · prova audio</title>
+<meta name="theme-color" content="#111111">
+<style>
+/* Pagina di prova per le cuffie Bluetooth: lo stesso suono di prova esce in quattro modi diversi.
+   Se alcuni suonano pieni e stereo e altri "da chiamata", si capisce quale strada usare nel sito.
+   Non apre mai il microfono. */
+:root{--lcd:#FBFBF8;--ink:#111;--ghost:#E4E4DE;--pri:#E0532C}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink)}
+main{max-width:440px;margin:0 auto;padding:14px;min-height:100dvh;display:flex}
+.lcd{flex:1;background:var(--lcd);border-radius:4px;padding:16px 16px 18px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:24px;margin:0}
+p{margin:0;font-size:15px;line-height:1.4}
+.list{display:flex;flex-direction:column;gap:8px}
+button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;border:2px solid var(--ink);padding:12px;min-height:60px;cursor:pointer;background:var(--lcd)}
+button b{font-size:22px;text-align:center}
+button span{font-size:15px;line-height:1.3}
+button[aria-pressed="true"]{background:var(--ink);color:var(--lcd)}
+button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.note{font-size:13px;color:#4a4a46;border-top:2px solid var(--ink);padding-top:10px}
+#stato{font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<main><div class="lcd">
+  <h1>Prova audio con le cuffie</h1>
+  <p>Collega le cuffie Bluetooth e tocca un riquadro alla volta. Il suono di prova è un accordo con un charleston acuto che va da sinistra a destra. Dimmi quali numeri suonano <strong>pieni e stereo</strong>, come una canzone, e quali <strong>filtrati, come in chiamata</strong>.</p>
+  <div class="list">
+    <button type="button" data-m="1" aria-pressed="false"><b>1</b><span>Elemento audio del browser, come un brano</span></button>
+    <button type="button" data-m="2" aria-pressed="false"><b>2</b><span>Motore audio, impostazioni del telefono</span></button>
+    <button type="button" data-m="3" aria-pressed="false"><b>3</b><span>Motore audio a 44,1 kHz, come nel sito</span></button>
+    <button type="button" data-m="4" aria-pressed="false"><b>4</b><span>Motore audio in modalità riproduzione</span></button>
+  </div>
+  <p id="stato" aria-live="polite"></p>
+  <p class="note">Questa pagina non usa il microfono. Se suonano tutti "da chiamata", prova a chiudere le altre schede e le app che usano il microfono, poi riapri la pagina.</p>
+</div></main>
+<script>
+(function(){
+'use strict';
+const SR = 44100, SEC = 6;
+let clip = null, url = null, playing = null, audio = null, ctx = null, srcNode = null;
+/* il suono di prova: accordo di Do (sega filtrata) a sinistra e a destra alternati, più un charleston a 8-12 kHz
+   che in modalità chiamata sparisce, e un basso a 55 Hz */
+async function makeClip(){ if (clip) return clip;
+  const oc = new OfflineAudioContext(2, SR*SEC, SR);
+  [261.6, 329.6, 392].forEach((f, i) => { const o = oc.createOscillator(), g = oc.createGain(), lp = oc.createBiquadFilter(), pn = oc.createStereoPanner();
+    o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 2400; g.gain.value = 0.06;
+    for (let t = 0; t < SEC; t += 1) pn.pan.setValueAtTime((Math.floor(t) % 2 ? 1 : -1)*(i === 1 ? 0.3 : 0.9), t);
+    o.connect(lp).connect(g).connect(pn).connect(oc.destination); o.start(0); });
+  const b = oc.createOscillator(), bg = oc.createGain(); b.frequency.value = 55; bg.gain.value = 0.18; b.connect(bg).connect(oc.destination); b.start(0);
+  const nb = oc.createBuffer(1, SR*0.05, SR), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*Math.exp(-i/(SR*0.008));
+  for (let t = 0; t < SEC; t += 0.25){ const s = oc.createBufferSource(), hp = oc.createBiquadFilter(), g = oc.createGain(), pn = oc.createStereoPanner();
+    s.buffer = nb; hp.type = 'highpass'; hp.frequency.value = 8000; g.gain.value = 0.5; pn.pan.value = Math.sin(t*Math.PI)*0.9; s.connect(hp).connect(g).connect(pn).connect(oc.destination); s.start(t); }
+  clip = await oc.startRendering(); return clip; }
+function wav(buf){ const n = buf.length, ch = 2, ab = new ArrayBuffer(44 + n*ch*2), v = new DataView(ab), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n*ch*2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, SR, true); v.setUint32(28, SR*ch*2, true); v.setUint16(32, ch*2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n*ch*2, true);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1); let o = 44; for (let i = 0; i < n; i++){ for (const x of [L[i], R[i]]){ const s = Math.max(-1, Math.min(1, x)); v.setInt16(o, s < 0 ? s*0x8000 : s*0x7FFF, true); o += 2; } }
+  return new Blob([ab], { type: 'audio/wav' }); }
+function stop(){ try { if (audio){ audio.pause(); audio = null; } } catch (e) {} try { if (srcNode) srcNode.stop(); } catch (e) {} srcNode = null;
+  try { if (ctx) ctx.close(); } catch (e) {} ctx = null; playing = null; document.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); }
+async function play(m){ stop(); const st = document.getElementById('stato'); st.textContent = 'preparo il suono…';
+  const buf = await makeClip();
+  if (m === '1'){ if (!url) url = URL.createObjectURL(wav(buf)); audio = new Audio(url); audio.loop = true; await audio.play(); }
+  else { const opt = m === '2' ? {} : (m === '3' ? { sampleRate: SR } : { latencyHint: 'playback' }); ctx = new AudioContext(opt); await ctx.resume();
+    srcNode = ctx.createBufferSource(); srcNode.buffer = buf; srcNode.loop = true; srcNode.connect(ctx.destination); srcNode.start(); }
+  playing = m; document.querySelector('[data-m="' + m + '"]').setAttribute('aria-pressed', 'true');
+  st.textContent = 'suona il numero ' + m + (ctx ? ' (frequenza ' + ctx.sampleRate + ' Hz)' : '') + '. Tocca di nuovo per fermare.'; }
+document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.m; if (playing === m){ stop(); document.getElementById('stato').textContent = ''; } else play(m).catch((e) => { document.getElementById('stato').textContent = 'errore: ' + e.message; }); }));
+})();
+</script>
+</body>
+</html>
