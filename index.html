@@ -690,6 +690,21 @@ function bank(c, input, f0, mults, q, g){ const o = gn(c, 1); mults.forEach((m, 
 function chorus(c, input, t0, stops){ const o = gn(c, 1); input.connect(gn(c, 0.6)).connect(o);
   [[0.018, 0.31, -0.7], [0.023, 0.43, 0], [0.028, 0.57, 0.7]].forEach(([dt, f, p]) => { const d = c.createDelay(0.05); d.delayTime.value = dt; lfo(c, f, 0.003, d.delayTime, t0, stops);
     const pn = c.createStereoPanner(); pn.pan.value = p; input.connect(d); d.connect(gn(c, 0.45)).connect(pn).connect(o); }); return o; }
+/* eco a ping-pong: sinistra e destra si rimandano le ripetizioni, con filtri nell'anello (passa-alto e passa-basso),
+   così ogni ripetizione è più scura e più leggera e l'eco si allarga nello spazio senza impastare il basso */
+function pingPong(c, input, tl, tr, fb, lp, hp){ const dl = c.createDelay(2), dr = c.createDelay(2), m = c.createChannelMerger(2);
+  dl.delayTime.value = tl; dr.delayTime.value = tr; const inF = chainNodes(gn(c, 1), biq(c, 'highpass', hp, -3), biq(c, 'lowpass', lp, -3));
+  input.connect(inF); inF.connect(dl);
+  dl.connect(m, 0, 0); dr.connect(m, 0, 1);
+  chainNodes(dl, onePole(c, lp), gn(c, fb), dr); chainNodes(dr, onePole(c, lp*0.85), gn(c, fb), dl);
+  return m; }
+/* movimento leggero: un phaser lento a quattro celle e un flanger stereo poco profondo, mescolati al suono diretto */
+function lightMove(c, input, t0, stops){ const o = gn(c, 1); input.connect(gn(c, 0.65)).connect(o);
+  let n = input; for (let i = 0; i < 4; i++){ const a = biq(c, 'allpass', 700, 0.5); lfo(c, 0.09, 450, a.frequency, t0, stops); n.connect(a); n = a; }
+  n.connect(gn(c, 0.3)).connect(o);
+  const m = c.createChannelMerger(2); [[0, 0], [1, Math.PI/2]].forEach(([ch, ph]) => { const d = c.createDelay(0.02); d.delayTime.value = 0.004;
+    lfo(c, 0.13, 0.0016, d.delayTime, t0 + ph/(2*Math.PI*0.13), stops); input.connect(d); d.connect(gn(c, 0.3)).connect(d); d.connect(m, 0, ch); });
+  m.connect(gn(c, 0.3)).connect(o); return o; }
 function flangerSwirl(c, input, t0, stops){ const o = gn(c, 1); input.connect(gn(c, 0.7)).connect(o);
   const d = c.createDelay(0.02); d.delayTime.value = 0.0045; lfo(c, 0.2, 0.0015, d.delayTime, t0, stops);
   input.connect(d); d.connect(gn(c, 0.6)).connect(d); d.connect(gn(c, 0.7)).connect(o);
@@ -716,9 +731,14 @@ function erosion(c, input, t0, stops, depth){ const o = gn(c, 1); input.connect(
   input.connect(d); d.connect(gn(c, 0.8)).connect(o); return o; }
 const LIVE = {
   'tonica.A': (c, i) => { const o = gn(c, 1); i.connect(gn(c, 0.7)).connect(o); i.connect(conv(c, IR.tonA)).connect(gn(c, 0.45)).connect(o); return o; },
-  'tonica.B': (c, i, t0, s, st) => { const f = st.pitch.B.f0, o = gn(c, 1);
-    [[f, 0.95, 1], [f*1.5, 0.93, 0.7], [f*2, 0.9, 0.5]].forEach(([ff, fb, g]) => comb(c, i, ff, fb, 1500, g).connect(o)); i.connect(gn(c, 0.15)).connect(o);
-    return chainNodes(o, biq(c, 'lowpass', 900, 0)); },
+  /* massa densa che avvolge: prima erano solo tre risonanze chiuse sotto i 900 Hz (un ronzio fermo, tutto medio-basso).
+     Ora: risonanze più leggere sul suono → movimento leggero (phaser + flanger) → eco a ping-pong lunga (0,43 / 0,65 s)
+     che si sparge a destra e sinistra → riverbero lungo che le fonde in una massa che circonda chi ascolta */
+  'tonica.B': (c, i, t0, s, st) => { const f = st.pitch.B.f0, mass = gn(c, 1), o = gn(c, 1);
+    [[f, 0.92, 0.55], [f*1.5, 0.9, 0.35], [f*2, 0.88, 0.25]].forEach(([ff, fb, g]) => comb(c, i, ff, fb, 2000, g).connect(mass)); i.connect(gn(c, 0.6)).connect(mass);
+    const body = chainNodes(mass, biq(c, 'lowpass', 2600, -3)), mov = lightMove(c, body, t0, s), echo = pingPong(c, mov, 0.43, 0.65, 0.52, 2600, 220), rev = conv(c, IR.tonA);
+    mov.connect(gn(c, 0.55)).connect(o); echo.connect(gn(c, 0.6)).connect(o); echo.connect(rev); mov.connect(gn(c, 0.25)).connect(rev); rev.connect(gn(c, 0.55)).connect(o);
+    return o; },
   'tonica.C': (c, i, t0, s) => chorus(c, i, t0, s),
   /* percussione: modi di una membrana circolare (rapporti 1 · 1,59 · 2,14 · 2,30 · 2,65 · 2,92) accordati sul campione */
   'segnale.A': (c, i, t0, s, st) => { const o = gn(c, 1); i.connect(gn(c, 0.7)).connect(o); bank(c, i, st.pitch.A.f0, [1, 1.59, 2.14, 2.30, 2.65, 2.92], 12, 4).connect(o); return o; },
@@ -780,7 +800,7 @@ function buildSlot(c, key, out, t0, live, sendBus, ignoreMute, liveEdit){
 /* fonte e catene: ogni effetto riceve mix × peso; la fonte originale prende il resto */
 function setG(p, v, c){ if (c) p.setTargetAtTime(v, c.currentTime, 0.04); else p.value = v; }
 /* compensazione: alcune trasformazioni della tonica escono più basse del suono originale e si sentirebbero appena */
-const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 2.6, 'tonica.C': 1.9 };
+const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 3.2, 'tonica.C': 1.9 };
 function setMixGains(st, origG, transGs, c){ const ws = stWeights(st), key = EK.find((k) => ES[k] === st); let tot = 0;
   for (const v in transGs){ const g = st.mix*(ws[v] || 0); tot += g; setG(transGs[v].gain, g*(MAKEUP[key + '.' + v] || 1), c); }
   setG(origG.gain, Math.max(0, 1 - tot), c); }
@@ -845,11 +865,16 @@ const renderedReady = (keys) => keys.every((k) => RENDERED[k] && RENDERED[k].buf
    - soundmark: neutro;
    - bus del mix: passa-alto a 30 Hz (il rimbombo sotto non si sente sui telefoni ma consuma il margine del limitatore)
      e −1,5 dB larghi intorno a 1 kHz, contro l'accumulo di medie che gli effetti e i microfoni dei telefoni producono. */
+const MIX_SEND = { tonica: 0.12, segnale: 0.3, soundmark: 0.2 };
 const MIX_EQ = { tonica: (c) => [biq(c, 'lowshelf', 160, null, 3)], segnale: (c) => [biq(c, 'highpass', 120, -3)], soundmark: () => [] };
 function buildLight(c, dest, keys){ irs(); const { mIn } = buildMaster(c, dest), t0 = c.currentTime + 0.05, stops = [], live = {};
   const mixBus = gn(c, 1); chainNodes(mixBus, biq(c, 'highpass', 30, -3), biq(c, 'peaking', 1000, 0.7, -1.5), mIn);
+  /* eco del mix: un ping-pong (0,36 / 0,54 s, ripetizioni che si scuriscono tra 300 Hz e 3 kHz) a cui ogni traccia manda
+     un po' di sé: più il segnale, che è in primo piano, meno la tonica, che deve restare un fondo */
+  const sendBus = gn(c, 1); chainNodes(pingPong(c, sendBus, 0.36, 0.54, 0.38, 3000, 300), gn(c, 0.4), mixBus);
   for (const k of keys){ const s = c.createBufferSource(); s.buffer = RENDERED[k].buf; s.loop = true; s.start(t0); stops.push(s);
     const track = gn(c, 1), L = dyn(c, TRACK_LIM, 20, 0, 0.002, 0.2), sc = safeClip(c); chainNodes(s, ...MIX_EQ[k](c), track); track.connect(L.i); chainNodes(L.o, sc, mixBus);
+    sc.connect(gn(c, MIX_SEND[k])).connect(sendBus);
     live[E2[k]] = { light: true, base: 1, track, srcs: [s] }; }
   return { stops, live }; }
 
