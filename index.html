@@ -1208,9 +1208,24 @@ function fxUI(){ const k = flowLayer(), st = S.layer[k], ready = !!st.buf;
    Nessun suono di prova: se il microfono non c'è, si può scegliere un file. */
 let micCtx = null, micBlocked = false, recStarting = false;
 function meterCtx(){ try { if (!micCtx) micCtx = new (window.AudioContext || window.webkitAudioContext)(); if (micCtx.state === 'suspended') micCtx.resume(); return micCtx; } catch (e) { return null; } }
-async function openMic(){
-  try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; return await navigator.mediaDevices.getUserMedia({ audio: true }); } }
+/* Cuffie Bluetooth: se il browser apre il microfono delle cuffie, il telefono le mette in modalità "chiamata"
+   (mono, banda stretta) e anche l'ascolto suona filtrato. Si registra quindi col microfono del telefono: se quello
+   aperto è delle cuffie, lo si chiude e si apre quello interno, dove il browser lo permette. Il nome del microfono
+   prescelto si ricorda per le registrazioni successive. */
+const MIC_C = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+const BT_RE = /bluetooth|airpods|buds|headset|hands-?free|bt\b|wh-|wf-|jbl|beats|bose|sony/i, PHONE_RE = /iphone|built-?in|integrat|intern|speakerphone|bottom|top|back|front|microfono del telefono|phone/i;
+let micDevice = null;
+async function openMic(){ let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: micDevice ? Object.assign({ deviceId: { exact: micDevice } }, MIC_C) : MIC_C }); }
+  catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; micDevice = null; st = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  try { const tr = st.getAudioTracks()[0], label = (tr && tr.label) || '';
+    if (BT_RE.test(label)){ const ins = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId && !BT_RE.test(d.label));
+      const pick = ins.find((d) => PHONE_RE.test(d.label)) || ins.find((d) => d.deviceId !== 'default' && d.deviceId !== 'communications') || ins[0];
+      if (pick){ st.getTracks().forEach((t) => t.stop()); micDevice = pick.deviceId;
+        try { st = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: pick.deviceId } }, MIC_C) }); }
+        catch (e2) { micDevice = null; st = await navigator.mediaDevices.getUserMedia({ audio: MIC_C }); } } }
+  } catch (e) {}
+  return st; }
 function recMime(){ const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
   try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} return ''; }
 function say(t){ const e = $('rstate'); if (e.textContent !== t) e.textContent = t; }
