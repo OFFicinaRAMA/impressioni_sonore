@@ -48,6 +48,8 @@ body{overflow-wrap:break-word}
 .foot{flex:none;border-top:2px solid var(--ink);padding-top:7px;font-size:12px;line-height:1.3;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;min-height:28px}
 .foot>*{min-width:0}
 .blink{animation:blink 1s steps(2,end) infinite}
+/* caricamento del mix: la scritta si accende in arancione a scatti, al posto del tasto */
+.q.loading{color:var(--pri);font-weight:600;animation:blink 0.8s steps(2,end) infinite}
 .tlink{border:0;background:none;padding:0 2px;font:inherit;font-size:12px;min-block-size:24px;min-inline-size:24px}
 @media (pointer:coarse){.tlink{min-block-size:44px;min-inline-size:44px}}
 .tlink:focus-visible{outline:2px solid var(--ton);outline-offset:2px}
@@ -180,7 +182,7 @@ dialog.conf h2{font-family:var(--pixel);font-weight:400;font-size:34px;line-heig
 dialog.conf p{margin:0 0 16px;font-size:14px;line-height:1.4}
 dialog.conf .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 dialog.conf .pkey{width:100%}
-@media (prefers-reduced-motion:reduce){.blink{animation:none}.hint{animation:none;box-shadow:inset 0 0 0 4px var(--pri)}
+@media (prefers-reduced-motion:reduce){.blink,.q.loading{animation:none}.hint{animation:none;box-shadow:inset 0 0 0 4px var(--pri)}
   .pad.hint{animation:none;box-shadow:0 0 0 4px var(--pri)} .finger svg,.finger i{animation:none;left:50%;top:50%}}
 </style>
 </head>
@@ -835,9 +837,19 @@ function ensureRendered(k){ const sig = layerSig(k), r = RENDERED[k];
   return job.p; }
 const renderedReady = (keys) => keys.every((k) => RENDERED[k] && RENDERED[k].buf && RENDERED[k].sig === layerSig(k));
 /* le tracce già calcolate → volume e pitch della figura → limitatore di traccia → catena finale */
+/* Equalizzazione del mix, solo qui (pre-ascolto e superficie degli effetti restano come sono) e sempre leggera.
+   Registrazioni di ambiente fatte col telefono: tanto medio, rimbombo di vento e maneggio sotto i 40 Hz.
+   - tonica: shelving +3 dB sotto i 160 Hz, perché il fondo continuo sostenga il mix dal basso;
+   - segnale: passa-alto dolce a 120 Hz (12 dB/ottava senza risonanza: nel Web Audio la Q del passa-alto è in dB,
+     −3 dB corrisponde a una curva piatta), toglie il basso che non gli serve e lascia spazio alla tonica;
+   - soundmark: neutro;
+   - bus del mix: passa-alto a 30 Hz (il rimbombo sotto non si sente sui telefoni ma consuma il margine del limitatore)
+     e −1,5 dB larghi intorno a 1 kHz, contro l'accumulo di medie che gli effetti e i microfoni dei telefoni producono. */
+const MIX_EQ = { tonica: (c) => [biq(c, 'lowshelf', 160, null, 3)], segnale: (c) => [biq(c, 'highpass', 120, -3)], soundmark: () => [] };
 function buildLight(c, dest, keys){ irs(); const { mIn } = buildMaster(c, dest), t0 = c.currentTime + 0.05, stops = [], live = {};
+  const mixBus = gn(c, 1); chainNodes(mixBus, biq(c, 'highpass', 30, -3), biq(c, 'peaking', 1000, 0.7, -1.5), mIn);
   for (const k of keys){ const s = c.createBufferSource(); s.buffer = RENDERED[k].buf; s.loop = true; s.start(t0); stops.push(s);
-    const track = gn(c, 1), L = dyn(c, TRACK_LIM, 20, 0, 0.002, 0.2), sc = safeClip(c); s.connect(track); track.connect(L.i); chainNodes(L.o, sc, mIn);
+    const track = gn(c, 1), L = dyn(c, TRACK_LIM, 20, 0, 0.002, 0.2), sc = safeClip(c); chainNodes(s, ...MIX_EQ[k](c), track); track.connect(L.i); chainNodes(L.o, sc, mixBus);
     live[E2[k]] = { light: true, base: 1, track, srcs: [s] }; }
   return { stops, live }; }
 
@@ -1210,8 +1222,8 @@ kPlay.addEventListener('click', () => { if (dis(kPlay)){ SFX.play('error'); retu
   if (isPlaying() && !(PLAY.mode === 'pad' && !PLAY.held)){ stopVoices(); SFX.play('stop'); return; } SFX.play('play');
   if (cur === 'rec' || cur === 'fx'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
   if (cur === 'mix'){ mixPlayed = true; const ks = KEYS.filter((k) => MIXON[k]);
-    if (!renderedReady(ks)){ if (mixWaiting) return; mixWaiting = true; $('mhint').textContent = 'Preparo il mix…'; kPlay.setAttribute('aria-busy', 'true');
-      Promise.all(ks.map(ensureRendered)).then(() => { mixWaiting = false; kPlay.removeAttribute('aria-busy'); if (cur === 'mix' && !isPlaying() && engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); });
+    if (!renderedReady(ks)){ if (mixWaiting) return; mixWaiting = true; kPlay.classList.remove('hint'); $('mhint').textContent = 'Preparo il mix…'; $('mhint').classList.add('loading'); kPlay.setAttribute('aria-busy', 'true');
+      Promise.all(ks.map(ensureRendered)).then(() => { mixWaiting = false; kPlay.removeAttribute('aria-busy'); $('mhint').classList.remove('loading'); if (cur === 'mix' && !isPlaying() && engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); });
       return; }
     if (engPlay(ks, 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
 let mixWaiting = false;
