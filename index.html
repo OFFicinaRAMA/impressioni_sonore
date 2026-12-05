@@ -259,7 +259,7 @@ dialog.conf .pkey{width:100%}
         <h1 id="ftitle">Impressione<br>lasciata</h1>
         <p class="txt" id="fmsg" style="max-width:32ch" aria-live="polite"></p>
         <p class="txt" id="fnum" style="font-family:var(--mono);font-style:italic"></p>
-        <div style="display:flex;gap:18px;justify-content:center"><button type="button" id="fretry" class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="frestart" class="tlink" style="text-decoration:underline">ricomincia</button></div>
+        <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><button type="button" id="fretry" class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="fdown" class="tlink" style="text-decoration:underline">scarica l'impressione</button><button type="button" id="frestart" class="tlink" style="text-decoration:underline">ricomincia</button></div>
         <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div>
       </section>
     </div>
@@ -1424,30 +1424,40 @@ function impressionMeta(){ const geo = KEYS.map((k) => S.layer[k].geo).find((g) 
   KEYS.forEach((k) => { const l = S.layer[k]; if (!l.buf) return;
     layers[k] = { on: !!MIXON[k], frac: l.frac, pad: l.pad, fig: k === 'tonica' ? { ang: l.ton.ang, mult: l.ton.mult } : (k === 'segnale' ? { rB: l.seg.rB, rS: l.seg.rS } : { aV: l.sm.aV, aP: l.sm.aP }) }; });
   return { post: S.post, geo, layers, dur: MIX_SEC }; }
-let lastWav = null, sending = false;
+let lastWav = null, lastBytes = null, lastId = null, sending = false;
+/* il file dell'impressione si prepara una volta sola e serve sia per l'invio sia per lo scaricamento */
+async function impressionBytes(){ if (!lastBytes){ const buf = await renderImpression(); if (!buf) throw new Error('nessuna traccia accesa'); lastBytes = wav(buf); lastWav = null; } return lastBytes; }
 async function sendImpression(){
   const msg = $('fmsg'), num = $('fnum'), retry = $('fretry'); retry.hidden = true;
   if (S.demo){ msg.textContent = 'Questa è la dimostrazione: niente viene inviato alla mappa.'; num.textContent = ''; return; }
-  if (!SERVER){ msg.textContent = 'Nessun server della mappa indicato: l\'impressione resta su questo telefono.'; num.textContent = 'apri il link con ?server= per collegarlo'; return; }
+  if (!SERVER){ msg.textContent = 'La mappa non è collegata: l\'impressione non è stata inviata. Puoi scaricarla sul telefono.'; num.textContent = ''; return; }
   if (sending) return; sending = true;
   try {
     msg.textContent = 'Preparo il suono…'; num.textContent = '';
-    if (!lastWav){ const buf = await renderImpression(); if (!buf) throw new Error('nessuna traccia accesa'); lastWav = b64(wav(buf)); }
+    if (!lastWav) lastWav = b64(await impressionBytes());
     msg.textContent = 'Invio alla mappa…';
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000);
     const r = await fetch(SERVER + '/api/impressioni', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: impressionMeta(), wav: lastWav }), signal: ctrl.signal });
     clearTimeout(to); if (!r.ok) throw new Error('il server ha risposto ' + r.status);
     const j = await r.json(); SFX.play('done');
     msg.textContent = 'Ora suona sulla mappa dell\'androne, ' + (impressionMeta().geo ? 'nel punto in cui l\'hai registrata' : 'vicino all\'androne (la posizione non è arrivata)') + ', insieme a quelle degli altri.';
-    num.textContent = 'impressione n. ' + j.id + ' · ' + (S.post || '');
+    lastId = j.id; num.textContent = 'impressione n. ' + j.id + ' · ' + (S.post || '');
   } catch (e) { SFX.play('error'); msg.textContent = 'Non sono riuscito a mandarla alla mappa (' + (e.name === 'AbortError' ? 'tempo scaduto' : e.message) + ').'; num.textContent = ''; retry.hidden = false; }
   sending = false;
 }
-function goFine(){ show('fine'); keys(false, false, false); lastWav = null;
+function goFine(){ show('fine'); keys(false, false, false); lastWav = null; lastBytes = null; lastId = null;
   const ft = makeTrack($('ftrack'), () => S.layer); ft.render(0, null, false, Object.assign({}, MIXON));
   onFrame = null; sendImpression(); }
 $('fretry').addEventListener('click', () => sendImpression());
-$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.ask = null; S.demo = false; lastWav = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
+/* scarica: il mix di 20 s in WAV, con il numero sulla mappa se c'è, altrimenti data e ora */
+$('fdown').addEventListener('click', async () => { const b = $('fdown'); if (b.dataset.busy) return; b.dataset.busy = '1'; const t0 = b.textContent; b.textContent = 'preparo il file…';
+  try { const bytes = await impressionBytes(), d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+    const name = 'impressione-sonora-' + (lastId ? 'n' + lastId : d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes())) + '.wav';
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); b.textContent = 'scaricata'; setTimeout(() => { b.textContent = t0; }, 2500); SFX.play('done'); }
+  catch (e) { b.textContent = t0; $('fmsg').textContent = 'Non sono riuscito a preparare il file (' + e.message + ').'; }
+  delete b.dataset.busy; });
+$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.ask = null; S.demo = false; lastWav = null; lastBytes = null; lastId = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
 
 window.addEventListener('resize', () => { if (cur === 'fx') drawPad($('padc'), padF, L[flowLayer()].c, 0, 0); if (cur === 'rec') drawScope($('scope'), null, null); });
 
