@@ -611,12 +611,37 @@ function transientShape(x){ const f = follow(x, 0.001, 0.02), s = follow(x, 0.03
 function addBreath(x, seed){ const r = rng(seed), env = follow(x, 0.02, 0.12), y = new Float32Array(x.length), aH = Math.exp(-2*Math.PI*300/SR), aL = Math.exp(-2*Math.PI*6000/SR);
   let lp1 = 0, lp2 = 0; for (let i = 0; i < x.length; i++){ const w = r()*2 - 1; lp1 = (1 - aH)*w + aH*lp1; const hp = w - lp1; lp2 = (1 - aL)*hp + aL*lp2; y[i] = x[i] + 2.2*lp2*env[i]; } return y; }
 /* ottava sopra per la scia della cometa: lettura a velocità doppia ripetuta due volte */
+/* ottava sotto: lettura a metà velocità, in loop */
+function octaveDown(x){ const n = x.length, y = new Float32Array(n); for (let i = 0; i < n; i++){ const sp = (i*0.5) % n, i0 = Math.floor(sp), fr = sp - i0; y[i] = x[i0]*(1 - fr) + x[(i0 + 1) % n]*fr; } return makeLoopable(y, 0.3); }
+/* massa densa: il suono, la sua ottava sotto e una nube di grani lunghi e sparsi che scorre lentamente:
+   un corpo pieno e continuo, che poi la catena dal vivo fa girare intorno a chi ascolta */
+function densify(x){ const n = Math.max(x.length, 12*SR), sec = n/SR, lo = octaveDown(x), cl = granulate(x, { outSec: sec, grainMs: 320, density: 28, scan: 0.12, spread: 0.6, jitter: 0.08, seed: 23 });
+  const rx = rms(x) || 1, rl = rms(lo) || 1, rc = rms(cl) || 1, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = 0.5*x[i % x.length]/rx + 0.55*lo[i % lo.length]/rl + 0.7*cl[i]/rc;
+  return makeLoopable(out, 1.5); }
+/* percussione granulare a passo di drum machine (120 bpm, sedicesimi da 0,125 s). Ogni battuta da 16 passi alterna
+   pezzi di registrazione pulita e pezzi trattati, lunghi 2, 4 o 8 passi. Nei pezzi trattati un grano di 1/32 o 1/16
+   preso da un attacco del suono si ripete a tempo, con finestra breve, dinamica che cala e un grano su due al contrario.
+   Tutto è allineato alla griglia e la durata è un multiplo della battuta, quindi il loop resta a tempo. */
+const DRUM_BARS = [[4, 2, 2, 4, 2, 2], [2, 2, 4, 2, 2, 4], [4, 4, 2, 2, 2, 2], [8, 2, 2, 4]];
+function drumGrain(x, seed){ const r = rng(seed), step = Math.round(0.125*SR), bar = 16*step, bars = Math.max(4, Math.ceil(Math.max(x.length, 8*SR)/bar)), n = bars*bar;
+  const out = new Float32Array(n), pk = findPeaks(x, r), f = Math.round(0.003*SR);
+  for (let b = 0; b < bars; b++){ const pat = DRUM_BARS[(b + Math.floor(r()*2)) % DRUM_BARS.length]; let pos = b*bar, clean = b % 2 === 0;
+    for (const len of pat){ const L = len*step;
+      if (clean){ for (let i = 0; i < L; i++){ const w = Math.min(1, i/f, (L - i)/f); out[pos + i] = x[(pos + i) % x.length]*w; } }
+      else { const g = r() < 0.5 ? step/2 : step, start = pk[Math.floor(r()*pk.length)], reps = Math.round(L/g); let amp = 1;
+        for (let k = 0; k < reps; k++){ const off = pos + k*g, rev = k % 2 === 1;
+          for (let i = 0; i < g; i++){ const w = Math.min(1, i/f, (g - i)/(4*f)), src = x[(start + (rev ? g - 1 - i : i)) % x.length]; out[off + i] = src*w*amp; }
+          amp *= 0.88; } }
+      pos += L; clean = !clean; } }
+  return transientShape(out); }
 function octaveUp(x){ const n = x.length, y = new Float32Array(n), h = Math.floor(n/2); for (let i = 0; i < n; i++) y[i] = x[(2*(i % h)) % n]; return makeLoopable(y, 0.2); }
 const PROC = {
-  'tonica.A': (x) => beatRepeat(x, { bpm: 96, chance: 0.6, div: 4, decay: 0.82, seed: 21 }),
-  'tonica.B': (x) => x,
+  /* stutter: frammenti ripetuti a tempo (1/4 o 1/8 di battito), sempre alla stessa altezza */
+  'tonica.A': (x) => beatRepeat(x, { bpm: 120, chance: 0.6, div: 4, divAlt: 8, decay: 0.82, seed: 21, rateStep: 0 }),
+  'tonica.B': (x) => densify(x),
   'tonica.C': (x) => makeLoopable(granulate(x, { outSec: 20, grainMs: 180, density: 40, scan: 0.2, spread: 0.35, jitter: 0.05, seed: 22 }), 1.5),
-  'segnale.A': (x) => transientShape(beatRepeat(x, { bpm: 110, chance: 0.75, div: 4, divAlt: 8, decay: 0.85, seed: 31 })),
+  'segnale.A': (x) => drumGrain(x, 31),
   'segnale.B': (x) => addBreath(x, 32),
   'segnale.C': (x) => x,
   'impronta.A': (x) => x,
@@ -736,12 +761,14 @@ const LIVE = {
      che si sparge a destra e sinistra → riverbero lungo che le fonde in una massa che circonda chi ascolta */
   'tonica.B': (c, i, t0, s, st) => { const f = st.pitch.B.f0, mass = gn(c, 1), o = gn(c, 1);
     [[f, 0.92, 0.55], [f*1.5, 0.9, 0.35], [f*2, 0.88, 0.25]].forEach(([ff, fb, g]) => comb(c, i, ff, fb, 2000, g).connect(mass)); i.connect(gn(c, 0.6)).connect(mass);
-    const body = chainNodes(mass, biq(c, 'lowpass', 2600, -3)), mov = lightMove(c, body, t0, s), echo = pingPong(c, mov, 0.43, 0.65, 0.52, 2600, 220), rev = conv(c, IR.tonA);
-    mov.connect(gn(c, 0.55)).connect(o); echo.connect(gn(c, 0.6)).connect(o); echo.connect(rev); mov.connect(gn(c, 0.25)).connect(rev); rev.connect(gn(c, 0.55)).connect(o);
+    const body = chainNodes(mass, biq(c, 'lowpass', 2600, -3)), mov = lightMove(c, body, t0, s), swirl = flangerSwirl(c, mov, t0, s), echo = pingPong(c, swirl, 0.43, 0.65, 0.58, 2600, 220), rev = conv(c, IR.comet);
+    /* il bagnato respira: sale e scende ogni 8 s circa, così la massa si gonfia e si ritira e lo spazio si sente */
+    const wet = gn(c, 0.75); lfo(c, 0.12, 0.3, wet.gain, t0, s);
+    swirl.connect(gn(c, 0.45)).connect(o); echo.connect(gn(c, 0.7)).connect(wet); echo.connect(rev); swirl.connect(gn(c, 0.35)).connect(rev); rev.connect(gn(c, 0.9)).connect(wet); wet.connect(o);
     return o; },
   'tonica.C': (c, i, t0, s) => chorus(c, i, t0, s),
   /* percussione: modi di una membrana circolare (rapporti 1 · 1,59 · 2,14 · 2,30 · 2,65 · 2,92) accordati sul campione */
-  'segnale.A': (c, i, t0, s, st) => { const o = gn(c, 1); i.connect(gn(c, 0.7)).connect(o); bank(c, i, st.pitch.A.f0, [1, 1.59, 2.14, 2.30, 2.65, 2.92], 12, 4).connect(o); return o; },
+  'segnale.A': (c, i, t0, s, st) => { const o = gn(c, 1); i.connect(gn(c, 1)).connect(o); bank(c, i, st.pitch.A.f0, [1, 1.59, 2.14, 2.30, 2.65, 2.92], 12, 4).connect(gn(c, 0.3)).connect(o); return o; },
   /* fiato: vibrato a 5 Hz, tubo con armoniche dispari, riverbero che si gonfia */
   'segnale.B': (c, i, t0, s, st) => { const vib = c.createDelay(0.02); vib.delayTime.value = 0.004; lfo(c, 5, 0.0006, vib.delayTime, t0, s); i.connect(vib);
     const body = gn(c, 1); bank(c, vib, st.pitch.B.f0, [1, 3, 5, 7], 25, 7).connect(body); vib.connect(gn(c, 0.3)).connect(body);
@@ -800,7 +827,7 @@ function buildSlot(c, key, out, t0, live, sendBus, ignoreMute, liveEdit){
 /* fonte e catene: ogni effetto riceve mix × peso; la fonte originale prende il resto */
 function setG(p, v, c){ if (c) p.setTargetAtTime(v, c.currentTime, 0.04); else p.value = v; }
 /* compensazione: alcune trasformazioni della tonica escono più basse del suono originale e si sentirebbero appena */
-const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 3.2, 'tonica.C': 1.9 };
+const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 2.6, 'tonica.C': 1.9 };
 function setMixGains(st, origG, transGs, c){ const ws = stWeights(st), key = EK.find((k) => ES[k] === st); let tot = 0;
   for (const v in transGs){ const g = st.mix*(ws[v] || 0); tot += g; setG(transGs[v].gain, g*(MAKEUP[key + '.' + v] || 1), c); }
   setG(origG.gain, Math.max(0, 1 - tot), c); }
