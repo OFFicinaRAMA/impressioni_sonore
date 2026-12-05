@@ -653,6 +653,7 @@ function ensureProc(key, v){
   const st = ES[key], id = key + '.' + v; if (!st.raw || st.proc[v]) return;
   if (PITCH[id]) st.pitch[v] = dominantPitch(st.raw, PITCH[id][0], PITCH[id][1]);
   if (id === 'impronta.A') st.extra = normalize(octaveUp(st.raw), -20);
+  if (id === 'impronta.B') st.shim = normalize(octaveUp(st.raw), -20);
   const y = PROC[id](st.raw); st.proc[v] = y === st.raw ? st.raw : normalize(Float32Array.from(y), -20);
 }
 function makeIR(rt, pre, cS, cE, seed, attack){
@@ -694,7 +695,7 @@ const EXNAME = { tonica: 'Esempio sintetico: traffico con passaggi di auto', seg
 function setSampleE(key, data, name){
   let x = data; if (x.length > 20*SR) x = x.slice(0, 20*SR);
   x = makeLoopable(normalize(Float32Array.from(x), -20), 0.3);
-  const st = ES[key]; st.raw = x; st.name = name; st.proc = {}; st.pitch = {}; st.extra = null; st.ver++;
+  const st = ES[key]; st.raw = x; st.name = name; st.proc = {}; st.pitch = {}; st.extra = null; st.shim = null; st.ver++;
   if (st.pad) ['A', 'B', 'C'].forEach((v) => ensureProc(key, v)); else if (st.eff) ensureProc(key, st.eff);
 }
 /* ======================= GRAFO AUDIO ======================= */
@@ -730,6 +731,14 @@ function lightMove(c, input, t0, stops){ const o = gn(c, 1); input.connect(gn(c,
   const m = c.createChannelMerger(2); [[0, 0], [1, Math.PI/2]].forEach(([ch, ph]) => { const d = c.createDelay(0.02); d.delayTime.value = 0.004;
     lfo(c, 0.13, 0.0016, d.delayTime, t0 + ph/(2*Math.PI*0.13), stops); input.connect(d); d.connect(gn(c, 0.3)).connect(d); d.connect(m, 0, ch); });
   m.connect(gn(c, 0.3)).connect(o); return o; }
+/* phaser evidente: otto celle passa-tutto (quattro buchi nello spettro) che scorrono tra circa 200 Hz e 1,6 kHz
+   in 3 s; diretto e trattato in parti uguali, così i buchi sono profondi. Esce in mono, per poterlo poi spostare
+   tutto da un lato all'altro */
+function deepPhaser(c, input, t0, stops){ const pre = gn(c, 1), sum = gn(c, 0.5); input.connect(pre); let n = pre;
+  for (let k = 0; k < 8; k++){ const a = biq(c, 'allpass', 900, 0.7); lfo(c, 0.33, 700, a.frequency, t0, stops); n.connect(a); n = a; }
+  pre.connect(sum); n.connect(sum); sum.channelCount = 1; sum.channelCountMode = 'explicit'; return sum; }
+/* autopan: il suono va tutto a sinistra e tutto a destra, un'andata e ritorno ogni 4 s circa */
+function autoPan(c, input, rate, t0, stops){ const pn = c.createStereoPanner(); pn.pan.value = 0; lfo(c, rate, 1, pn.pan, t0, stops); input.connect(pn); return pn; }
 function flangerSwirl(c, input, t0, stops){ const o = gn(c, 1); input.connect(gn(c, 0.7)).connect(o);
   const d = c.createDelay(0.02); d.delayTime.value = 0.0045; lfo(c, 0.2, 0.0015, d.delayTime, t0, stops);
   input.connect(d); d.connect(gn(c, 0.6)).connect(d); d.connect(gn(c, 0.7)).connect(o);
@@ -784,7 +793,14 @@ const LIVE = {
     const del = fbDelay(c, sw, 0.5, 0.65, 2400, 0.55), pn = c.createStereoPanner(); lfo(c, 0.05, 0.8, pn.pan, t0, s); del.connect(pn);
     const wow = c.createDelay(0.05); wow.delayTime.value = 0.012; lfo(c, 0.45, 0.0035, wow.delayTime, t0, s); lfo(c, 6.3, 0.0002, wow.delayTime, t0, s);
     return chainNodes(pn, wow, biq(c, 'lowpass', 3200, 0.5), biq(c, 'lowshelf', 300, null, 3)); },
-  'impronta.B': (c, i, t0, s) => chainNodes(spiral(c, phaser(c, i, t0, s), t0, s), biq(c, 'highshelf', 5000, null, 6), biq(c, 'peaking', 2800, 1.2, 3)),
+  /* sincera curiosità: grani che saltellano → phaser profondo e ben udibile → autopan pieno da una cuffia all'altra; sopra, leggero,
+     uno shimmer: lo stesso suono un'ottava sopra, solo acuti, dentro un riverbero lungo. Tolti i +3 dB a 2,8 kHz e i +6 dB
+     sopra i 5 kHz di prima, che indurivano le medio-alte; resta un'apertura leggera (+2 dB sopra i 6 kHz) */
+  'impronta.B': (c, i, t0, s, st) => { const o = gn(c, 1);
+    const ph = deepPhaser(c, i, t0, s), pan = autoPan(c, ph, 0.24, t0, s);
+    chainNodes(pan, biq(c, 'highshelf', 6000, null, 2), o); pan.connect(conv(c, IR.room)).connect(gn(c, 0.25)).connect(o);
+    if (st.shim){ const sh = src(c, st.shim, t0, s); chainNodes(sh, biq(c, 'highpass', 1500, -3), conv(c, IR.comet), gn(c, 0.22), o); }
+    return o; },
   /* fastidio (briciole): prima era erosione + saturazione dura (×4) + risonanza a +7 dB, e portava il mix in saturazione.
      Ora il suono resta per metà pulito; l'altra metà passa per un'erosione più fine, una saturazione morbida
      e una risonanza nasale leggera intorno a 1,8 kHz. */
@@ -827,7 +843,7 @@ function buildSlot(c, key, out, t0, live, sendBus, ignoreMute, liveEdit){
 /* fonte e catene: ogni effetto riceve mix × peso; la fonte originale prende il resto */
 function setG(p, v, c){ if (c) p.setTargetAtTime(v, c.currentTime, 0.04); else p.value = v; }
 /* compensazione: alcune trasformazioni della tonica escono più basse del suono originale e si sentirebbero appena */
-const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 2.6, 'tonica.C': 1.9 };
+const MAKEUP = { 'tonica.A': 1.9, 'tonica.B': 2.6, 'tonica.C': 1.9, 'impronta.B': 1.7 };
 function setMixGains(st, origG, transGs, c){ const ws = stWeights(st), key = EK.find((k) => ES[k] === st); let tot = 0;
   for (const v in transGs){ const g = st.mix*(ws[v] || 0); tot += g; setG(transGs[v].gain, g*(MAKEUP[key + '.' + v] || 1), c); }
   setG(origG.gain, Math.max(0, 1 - tot), c); }
