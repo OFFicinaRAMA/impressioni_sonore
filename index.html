@@ -812,7 +812,8 @@ function buildAll(c, dest, keys, opts){
    ripreso. Ora: si riprende ogni stato diverso da "running"; dopo la registrazione si chiude il contesto dell'oscilloscopio,
    la sessione audio torna in sola riproduzione e, se il contesto principale non riparte, se ne crea uno nuovo. */
 function audioSession(type){ try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
-function ensureCtx(){ if (ctx && ctx.state === 'closed') ctx = null; if (!ctx) ctx = new AudioContext({ sampleRate: SR });
+/* latencyHint 'balanced': blocchi audio un po' più grandi del minimo, così un telefono sotto sforzo non resta senza suono */
+function ensureCtx(){ if (ctx && ctx.state === 'closed') ctx = null; if (!ctx) ctx = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' });
   if (ctx.state !== 'running'){ const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return ctx; }
 function afterMic(){ try { if (micCtx){ micCtx.close(); micCtx = null; } } catch (e) { micCtx = null; } audioSession('playback');
   if (!ctx) return; const old = ctx; ensureCtx();
@@ -845,7 +846,16 @@ function engPlay(keys3, mode){
   PLAY = { stops: g.stops, live: g.live, bus, keys: keys3, mode, held: false };
   keys3.forEach((k) => engApply(k)); return true;
 }
-function engApply(k){ if (!PLAY || !ctx) return; const k2 = E2[k], L = PLAY.live[k2]; if (!L) return; const st = ES[k2];
+/* nel mix, mentre il dito muove una figura, cambiano solo volume e pitch di quella traccia: si aggiornano solo quei due
+   valori, una volta per fotogramma e solo se sono cambiati davvero, invece di riscrivere tutti i parametri di tutte le
+   tracce a ogni movimento del dito */
+const LAST = {};
+function engApplyFig(k){ if (!PLAY || !ctx || PLAY.mode !== 'mix') return; const L = PLAY.live[E2[k]]; if (!L) return;
+  const p = params(k), g = trackGain(ES[E2[k]])*p.gain, prev = LAST[k] || {}, t = ctx.currentTime;
+  if (!prev.g || Math.abs(g - prev.g) > prev.g*0.004){ L.track.gain.cancelScheduledValues(t); L.track.gain.setTargetAtTime(g, t, 0.04); prev.g = g; }
+  if (!prev.r || Math.abs(p.rate - prev.r) > 0.002){ L.srcs.forEach((n) => { n.playbackRate.cancelScheduledValues(t); n.playbackRate.setTargetAtTime(p.rate, t, 0.05); }); prev.r = p.rate; }
+  LAST[k] = prev; }
+function engApply(k){ if (!PLAY || !ctx) return; const k2 = E2[k], L = PLAY.live[k2]; if (!L) return; const st = ES[k2]; delete LAST[k];
   engSetPad(k, PLAY.mode === 'pad' && padF ? padF : S.layer[k].pad);
   setMixGains(st, L.origG, L.transGs, ctx);
   if (PLAY.mode === 'mix'){ const p = params(k); L.track.gain.setTargetAtTime(trackGain(st)*p.gain, ctx.currentTime, 0.04);
@@ -1224,7 +1234,9 @@ $('track').addEventListener('pointermove', (e) => { if (!drag) return; const p =
   if (active === 'segS') st.segnale.seg.rS = clamp(Math.hypot(p.x - SS.cx, p.y - SS.cy), 12, 70);
   if (active === 'smV') st.soundmark.sm.aV = clamp(drag.m.aV - dy/70, 0.15, 2);
   if (active === 'smP') st.soundmark.sm.aP = clamp(drag.m.aP - dy/70, 0.15, 2);
-  if (PLAY) PLAY.keys.forEach(engApply); readouts(); track.render(frame, active, isPlaying()); });
+  dragOwner = ownerOf(active); if (!dragRaf) dragRaf = requestAnimationFrame(flushDrag); });
+let dragRaf = 0, dragOwner = null;
+function flushDrag(){ dragRaf = 0; if (PLAY && dragOwner) engApplyFig(dragOwner); readouts(); track.render(frame, active, isPlaying()); }
 ['pointerup', 'pointercancel'].forEach((ev) => $('track').addEventListener(ev, () => { if (!drag) return; drag = null; lastActive = performance.now(); active = null; readouts(); }));
 $('track').addEventListener('keydown', (e) => { if (!isPlaying() && e.key !== 'Tab') return; const order = ['tonica', 'segB', 'segS', 'smV', 'smP'].filter((a) => MIXON[ownerOf(a)]);
   if (e.key === 'Tab') return; e.preventDefault();
