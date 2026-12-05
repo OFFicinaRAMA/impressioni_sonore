@@ -301,7 +301,7 @@ const L = {
     edges: { r: 'una percussione', t: 'un fiato', l: 'una corda', b: 'originale' } },
   soundmark: { n: 3, name: 'Soundmark', c: '#E0532C',
     def: 'È il suono che c\'è solo qui e che dà al luogo la sua identità, come il rintocco del Big Ben a Londra.',
-    prompt: 'C’è un suono che vuoi portare con te di questo luogo? Trova qualcosa che gli somigli e registralo prima che diventi solo un ricordo.',
+    prompt: 'Registra un suono che c’è solo qui, prima che diventi solo un ricordo.',
     edges: { r: 'una strana nostalgia', t: 'una sincera curiosità', l: 'qualche tipo di fastidio', b: 'originale' } }
 };
 const POST = { cuscino: { ins: 'pianoforte' }, cono: { ins: 'corno' } };
@@ -795,8 +795,7 @@ let SAFE = null;
 function safeClip(c){ const ws = c.createWaveShaper(); if (!SAFE){ const N = 4096, T = 0.8, M = 0.93; SAFE = new Float32Array(N);
     for (let k = 0; k < N; k++){ const x = k/(N - 1)*2 - 1, a = Math.abs(x); SAFE[k] = Math.sign(x)*(a <= T ? a : T + (M - T)*Math.tanh((a - T)/(M - T))); } }
   ws.curve = SAFE; ws.oversample = '2x'; return ws; }
-function buildAll(c, dest, keys, opts){
-  irs(); opts = opts || {};
+function buildMaster(c, dest){
   /* fine catena: compressore (−20 dB, 3:1) → +3 dB → limitatore (−3 dB, 20:1, rilascio 0,25 s: con 0,08 s
      un picco forte faceva crollare il livello e il suono sembrava interrompersi) → clip morbido di sicurezza */
   const glue = dyn(c, -20, 3, 8, 0.01, 0.25), lim = dyn(c, -3, 20, 0, 0.002, 0.25), clip = safeClip(c);
@@ -804,10 +803,43 @@ function buildAll(c, dest, keys, opts){
   const T = tempParams(M.temp), mg = gn(c, dB(M.vol)), ls = biq(c, 'lowshelf', 250, null, T.ls), hs = biq(c, 'highshelf', T.hf, null, T.hs), mIn = gn(c, dB(MASTER_HEADROOM));
   chainNodes(mIn, ls, hs, mg, glue.i);
   const dIn = gn(c, 1), d = c.createDelay(2); d.delayTime.value = 0.42; dIn.connect(d); d.connect(onePole(c, 3000)).connect(gn(c, 0.55)).connect(d); d.connect(mIn);
+  return { mIn, dIn, ls, hs, mg }; }
+function buildAll(c, dest, keys, opts){
+  irs(); opts = opts || {};
+  const { mIn, dIn, ls, hs, mg } = buildMaster(c, dest);
   const t0 = c.currentTime + 0.05, stops = [], live = { master: { ls, hs, mg } };
   for (const k of keys) if (ES[k].raw) stops.push(...buildSlot(c, k, mIn, t0, live, dIn, opts.ignoreMute, opts.liveEdit));
   return { stops, live };
 }
+
+/* ======================= MIX LEGGERO =======================
+   Il mix con tre tracce e tutte le loro catene (riverberi lunghi, risonatori, granulari) pesa troppo per un telefono:
+   quando non ce la fa, il suono si interrompe. Così, quando lasci la superficie degli effetti, lo strato viene calcolato
+   una volta in sottofondo con i suoi effetti (22 s, con giunta in dissolvenza per il loop). Nel mix suonano solo
+   i tre file già pronti: volume e pitch delle figure agiscono su quelli, con limitatore di traccia e catena finale. */
+const PRE_S = 3, LOOP_S = 22, XF_S = 0.4, RENDERED = {};
+const layerSig = (k) => ES[E2[k]].ver + '|' + JSON.stringify(S.layer[k].pad);
+function ensureRendered(k){ const sig = layerSig(k), r = RENDERED[k];
+  if (r && r.sig === sig) return r.p;
+  if (!ES[E2[k]].raw) return Promise.resolve(null);
+  const job = { sig, buf: null }; RENDERED[k] = job;
+  job.p = (async () => { await new Promise((res) => setTimeout(res, 30));
+    engSetPad(k, S.layer[k].pad); if (S.layer[k].pad) engPrepare(k); irs();
+    const n = Math.round((PRE_S + LOOP_S)*SR), oc = new OfflineAudioContext(2, n, SR), bus = oc.createGain(); bus.connect(oc.destination);
+    const live = {}, stops = buildSlot(oc, E2[k], bus, 0, live, oc.createGain(), true, false), L = live[E2[k]], st = ES[E2[k]];
+    setMixGains(st, L.origG, L.transGs, null);
+    const b = await oc.startRendering(), m = Math.round(LOOP_S*SR), p0 = Math.round(PRE_S*SR), xf = Math.round(XF_S*SR), out = new AudioBuffer({ length: m, numberOfChannels: 2, sampleRate: SR });
+    for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch), o = out.getChannelData(ch); o.set(d.subarray(p0, p0 + m));
+      for (let i = 0; i < xf; i++){ const a = i/xf; o[m - xf + i] = o[m - xf + i]*(1 - a) + d[p0 - xf + i]*a; } }
+    if (RENDERED[k] === job) job.buf = out; return out; })();
+  return job.p; }
+const renderedReady = (keys) => keys.every((k) => RENDERED[k] && RENDERED[k].buf && RENDERED[k].sig === layerSig(k));
+/* le tracce già calcolate → volume e pitch della figura → limitatore di traccia → catena finale */
+function buildLight(c, dest, keys){ irs(); const { mIn } = buildMaster(c, dest), t0 = c.currentTime + 0.05, stops = [], live = {};
+  for (const k of keys){ const s = c.createBufferSource(); s.buffer = RENDERED[k].buf; s.loop = true; s.start(t0); stops.push(s);
+    const track = gn(c, 1), L = dyn(c, TRACK_LIM, 20, 0, 0.002, 0.2), sc = safeClip(c); s.connect(track); track.connect(L.i); chainNodes(L.o, sc, mIn);
+    live[E2[k]] = { light: true, base: 1, track, srcs: [s] }; }
+  return { stops, live }; }
 
 /* Cuffie Bluetooth. Mentre il microfono è aperto il telefono porta le cuffie in modalità "chiamata" (audio mono a bassa
    qualità) e su iPhone il contesto audio può restare muto anche dopo, nello stato "interrupted" che prima non veniva
@@ -844,7 +876,7 @@ function engPlay(keys3, mode){
   if (!keys3.length) return false;
   keys3.forEach((k) => { engSetPad(k, S.layer[k].pad); if (mode === 'pad' || S.layer[k].pad) engPrepare(k); });
   const bus = gn(c, 1); bus.connect(c.destination);
-  const g = buildAll(c, bus, keys3.map((k) => E2[k]), { ignoreMute: true, liveEdit: mode === 'pad' });
+  const g = mode === 'mix' && renderedReady(keys3) ? buildLight(c, bus, keys3) : buildAll(c, bus, keys3.map((k) => E2[k]), { ignoreMute: true, liveEdit: mode === 'pad' });
   PLAY = { stops: g.stops, live: g.live, bus, keys: keys3, mode, held: false };
   keys3.forEach((k) => engApply(k)); return true;
 }
@@ -853,11 +885,12 @@ function engPlay(keys3, mode){
    tracce a ogni movimento del dito */
 const LAST = {};
 function engApplyFig(k){ if (!PLAY || !ctx || PLAY.mode !== 'mix') return; const L = PLAY.live[E2[k]]; if (!L) return;
-  const p = params(k), g = trackGain(ES[E2[k]])*p.gain, prev = LAST[k] || {}, t = ctx.currentTime;
+  const p = params(k), g = (L.light ? 1 : trackGain(ES[E2[k]]))*p.gain, prev = LAST[k] || {}, t = ctx.currentTime;
   if (!prev.g || Math.abs(g - prev.g) > prev.g*0.004){ L.track.gain.cancelScheduledValues(t); L.track.gain.setTargetAtTime(g, t, 0.04); prev.g = g; }
   if (!prev.r || Math.abs(p.rate - prev.r) > 0.002){ L.srcs.forEach((n) => { n.playbackRate.cancelScheduledValues(t); n.playbackRate.setTargetAtTime(p.rate, t, 0.05); }); prev.r = p.rate; }
   LAST[k] = prev; }
 function engApply(k){ if (!PLAY || !ctx) return; const k2 = E2[k], L = PLAY.live[k2]; if (!L) return; const st = ES[k2]; delete LAST[k];
+  if (L.light){ engApplyFig(k); return; }
   engSetPad(k, PLAY.mode === 'pad' && padF ? padF : S.layer[k].pad);
   setMixGains(st, L.origG, L.transGs, ctx);
   if (PLAY.mode === 'mix'){ const p = params(k); L.track.gain.setTargetAtTime(trackGain(st)*p.gain, ctx.currentTime, 0.04);
@@ -1020,7 +1053,7 @@ const endHold = () => { kNext.classList.remove('down'); if (holdStart > 0){ hold
 kNext.addEventListener('click', (e) => { if (dis(kNext)){ SFX.play('error'); return; } SFX.play(cur === 'mix' ? 'select' : 'next');
   if (cur === 'post'){ if (holdStart !== -1) startLayer(0); return; }
   if (cur === 'rec' && S.layer[flowLayer()].buf && !(REC && REC.on)) goFx();
-  else if (cur === 'fx') nextLayer();
+  else if (cur === 'fx'){ ensureRendered(flowLayer()); nextLayer(); }
   else if (cur === 'mix') askLeave(); });
 const conf = $('conf');
 function askLeave(){ if (typeof conf.showModal === 'function') conf.showModal(); else if (confirm('Lasci l\'impressione? Dopo non si potrà più modificare.')) goFine(); }
@@ -1176,7 +1209,12 @@ kPlay.addEventListener('click', () => { if (dis(kPlay)){ SFX.play('error'); retu
   /* PLAY su un suono partito dal tocco lo tiene acceso; PLAY su un suono tenuto lo ferma */
   if (isPlaying() && !(PLAY.mode === 'pad' && !PLAY.held)){ stopVoices(); SFX.play('stop'); return; } SFX.play('play');
   if (cur === 'rec' || cur === 'fx'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
-  if (cur === 'mix'){ mixPlayed = true; if (engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
+  if (cur === 'mix'){ mixPlayed = true; const ks = KEYS.filter((k) => MIXON[k]);
+    if (!renderedReady(ks)){ if (mixWaiting) return; mixWaiting = true; $('mhint').textContent = 'Preparo il mix…'; kPlay.setAttribute('aria-busy', 'true');
+      Promise.all(ks.map(ensureRendered)).then(() => { mixWaiting = false; kPlay.removeAttribute('aria-busy'); if (cur === 'mix' && !isPlaying() && engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); });
+      return; }
+    if (engPlay(ks, 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
+let mixWaiting = false;
 let mixPlayed = false;
 
 /* ======================= 5 · TRACCIA COMPLESSIVA ======================= */
@@ -1187,7 +1225,7 @@ const ROWS = [['tonica', 'Tonica', 'stella'], ['segnale', 'Segnale', 'cerchi'], 
    in qualsiasi combinazione; se si spengono tutti, tornano tutti accesi. LASCIA imprime solo gli strati accesi.
    Le figure si modificano solo mentre la traccia suona, così senti subito cosa cambi. */
 const MIXON = { tonica: true, segnale: true, soundmark: true };
-function goMix(){ show('mix'); mixPlayed = false; $('mcnt').innerHTML = seg7('3/3', 15); keys(false, true, true, 'LASCIA');
+function goMix(){ show('mix'); mixPlayed = false; KEYS.forEach((k) => ensureRendered(k)); $('mcnt').innerHTML = seg7('3/3', 15); keys(false, true, true, 'LASCIA');
   KEYS.forEach((k) => { MIXON[k] = true; });
   track = makeTrack($('track'), () => S.layer);
   $('mrows').innerHTML = ROWS.map(([k, n]) => '<button type="button" class="mrow" id="row-' + k + '" data-k="' + k + '" aria-pressed="true"><i style="background:' + L[k].c + '"></i><span>' + n + (S.layer[k].frac < 1 ? ' <small style="color:#6b6b66">· incompleta</small>' : '') + '</span><span class="v" id="vol-' + k + '"></span><span class="v" id="vel-' + k + '"></span></button>').join('');
@@ -1264,11 +1302,10 @@ const SERVER = (() => { let q = null; try { q = new URLSearchParams(location.sea
 const MIX_SEC = 20;
 async function renderImpression(){
   const keys3 = KEYS.filter((k) => MIXON[k] && ES[E2[k]].raw); if (!keys3.length) return null;
-  keys3.forEach((k) => { engSetPad(k, S.layer[k].pad); if (S.layer[k].pad) engPrepare(k); });
+  await Promise.all(keys3.map(ensureRendered));
   const oc = new OfflineAudioContext(2, MIX_SEC*SR, SR), bus = oc.createGain(); bus.connect(oc.destination);
-  const g = buildAll(oc, bus, keys3.map((k) => E2[k]), { ignoreMute: true });
-  keys3.forEach((k) => { const Lv = g.live[E2[k]], st = ES[E2[k]], p = params(k); setMixGains(st, Lv.origG, Lv.transGs, null);
-    Lv.track.gain.value = trackGain(st)*p.gain; Lv.srcs.forEach((n) => { n.playbackRate.value = p.rate; }); });
+  const g = buildLight(oc, bus, keys3);
+  keys3.forEach((k) => { const Lv = g.live[E2[k]], p = params(k); Lv.track.gain.value = p.gain; Lv.srcs.forEach((n) => { n.playbackRate.value = p.rate; }); });
   bus.gain.setValueAtTime(0, 0); bus.gain.linearRampToValueAtTime(1, 0.6); bus.gain.setValueAtTime(1, MIX_SEC - 2); bus.gain.linearRampToValueAtTime(0, MIX_SEC);
   return oc.startRendering();
 }
