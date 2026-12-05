@@ -1215,7 +1215,15 @@ function meterCtx(){ try { if (!micCtx) micCtx = new (window.AudioContext || win
 const MIC_C = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
 const BT_RE = /bluetooth|airpods|buds|headset|hands-?free|bt\b|wh-|wf-|jbl|beats|bose|sony/i, PHONE_RE = /iphone|built-?in|integrat|intern|speakerphone|bottom|top|back|front|microfono del telefono|phone/i;
 let micDevice = null;
-async function openMic(){ let st;
+/* se il permesso c'è già, si sceglie il microfono del telefono PRIMA di aprirne uno: su Android, Chrome mette le cuffie
+   in modalità chiamata appena apre un microfono Bluetooth, anche solo per un attimo */
+async function pickPhoneMic(){ if (micDevice) return;
+  try { const ps = navigator.permissions && await navigator.permissions.query({ name: 'microphone' }); if (!ps || ps.state !== 'granted') return;
+    const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId && d.label);
+    if (!all.some((d) => BT_RE.test(d.label))) return;
+    const ins = all.filter((d) => !BT_RE.test(d.label)), pick = ins.find((d) => PHONE_RE.test(d.label)) || ins.find((d) => d.deviceId !== 'default' && d.deviceId !== 'communications');
+    if (pick) micDevice = pick.deviceId; } catch (e) {} }
+async function openMic(){ let st; await pickPhoneMic();
   try { st = await navigator.mediaDevices.getUserMedia({ audio: micDevice ? Object.assign({ deviceId: { exact: micDevice } }, MIC_C) : MIC_C }); }
   catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; micDevice = null; st = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   try { const tr = st.getAudioTracks()[0], label = (tr && tr.label) || '';
