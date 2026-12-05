@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Jersey+25&family=IBM+Plex+Mono:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:ital,wght@1,300&family=Inter:wght@400;600&family=Jersey+25&family=IBM+Plex+Mono:ital@1&display=swap">
 <style>
 /* Iosevka dalla cartella fonts/ della repository; fuori dalla repository ripiega su IBM Plex Mono corsivo */
 @font-face{font-family:"Iosevka";src:url("fonts/iosevka-italic-400.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
@@ -71,6 +71,13 @@ body{overflow-wrap:break-word}
 .vis canvas,.vis svg.full{width:100%;height:100%;display:block}
 .trow{display:flex;justify-content:space-around;align-items:flex-end;width:100%}
 .trow figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12px}
+/* OFFicina RAMA: marchio pixel e nome su due righe, come nel design system (OFFicina corsivo chiaro, RAMA condensato) */
+.rama{display:inline-flex;align-items:center;gap:7px;color:var(--ink);text-decoration:none}
+.rama svg{display:block;fill:currentColor}
+.rama .wm{display:inline-block;line-height:.82;font-size:13px}
+.rama .wm span{display:block}
+.rama .wm .l{font-family:'Barlow Semi Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:300}
+.rama .wm .h{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:600}
 .tcopy{flex:none;display:flex;flex-direction:column;gap:8px;min-height:148px}
 .tcopy h1{font-size:40px}
 
@@ -187,7 +194,7 @@ dialog.conf .pkey{width:100%}
         <div class="tbar" id="tbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="head"><button type="button" class="tlink back" id="tback" aria-label="Torna indietro">‹</button><span>Impressione sonora · SMS Rifredi</span><span class="cnt" id="tcnt"></span></div>
         <div class="vis" id="tvis" aria-hidden="true"></div>
-        <div class="tcopy" aria-live="polite"><h1 id="ttitle"></h1><p class="txt" id="ttext"></p></div>
+        <div class="tcopy" aria-live="polite"><h1 id="ttitle"></h1><p class="txt" id="ttext"></p><div id="tcredit" style="margin-top:auto;display:flex;justify-content:flex-end"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div></div>
         <div class="foot"><button type="button" id="thint" class="tlink blink" style="text-align:left">tocca lo schermo per andare avanti</button><button type="button" id="tskip" class="tlink" style="text-decoration:underline">salta</button></div>
       </section>
 
@@ -251,6 +258,7 @@ dialog.conf .pkey{width:100%}
         <p class="txt" id="fmsg" style="max-width:32ch" aria-live="polite"></p>
         <p class="txt" id="fnum" style="font-family:var(--mono);font-style:italic"></p>
         <div style="display:flex;gap:18px;justify-content:center"><button type="button" id="fretry" class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="frestart" class="tlink" style="text-decoration:underline">ricomincia</button></div>
+        <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div>
       </section>
     </div>
 
@@ -902,7 +910,7 @@ function tutGo(i){
   $('tbar').querySelectorAll('i').forEach((e, j) => { e.className = j < i ? 'on' : (j === i ? 'now' : ''); });
   $('tcnt').innerHTML = '<span class="sr">Passo ' + (i + 1) + ' di 6</span>' + seg7(pad2(i + 1) + '/06', 15);
   $('ttitle').textContent = s.t; $('ttext').textContent = s.d;
-  $('tback').hidden = i === 0;
+  $('tback').hidden = i === 0; $('tcredit').hidden = i !== 0;
   $('thint').textContent = i === TUT.length - 1 ? 'tocca per scegliere come ascolti' : 'tocca lo schermo per andare avanti';
   const vis = $('tvis'); vis.innerHTML = ''; vis._ic = null;
   if (s.v === 'ascolta') vis.innerHTML = '<svg class="full" viewBox="0 0 200 140">' + [18, 34, 50, 66].map((r, j) => '<circle data-r="' + j + '" cx="100" cy="70" r="' + r + '" fill="none" stroke="#E4E4DE" stroke-width="3" stroke-dasharray="2 6"/>').join('') + '<rect x="94" y="64" width="12" height="12" fill="#111"/></svg>';
