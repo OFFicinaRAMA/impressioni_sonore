@@ -291,15 +291,17 @@ const KEYS = ['tonica', 'segnale', 'soundmark'];
 const L = {
   tonica: { n: 1, name: 'Tonica', c: '#BE08E2',
     def: 'È il centro di gravità del suono, il punto di riposo su cui si appoggia tutto il resto.',
-    prompt: 'Registra il suono che c\'è sempre, anche quando non ci fai caso.',
+    /* suggerimenti dal file Figma (schermate «Il tuo suggerimento»); per la tonica col cuscino se ne estrae uno a caso tra due */
+    prompt: 'Trova il suono di sottofondo: quello che suonava prima che arrivassi e suonerà dopo.',
+    prompt2: 'Trova il suono che domina questo luogo: il traffico, la folla, il brusio.',
     edges: { t: 'una massa densa che avvolge', r: 'a tratti, ritmico', l: 'una trama costante', b: 'originale' } },
   segnale: { n: 2, name: 'Segnale', c: '#0FAE0B',
     def: 'Sono i suoni in primo piano, intenzionali, quelli che ascolti di proposito.',
-    prompt: 'Registra un suono che emerge e chiama la tua attenzione.',
+    prompt: 'Scegli qualcosa che si sente appena: il cigolio di una porta, il movimento di una foglia secca. Registra solo quello.',
     edges: { r: 'una percussione', t: 'un fiato', l: 'una corda', b: 'originale' } },
   soundmark: { n: 3, name: 'Soundmark', c: '#E0532C',
     def: 'È il suono che c\'è solo qui e che dà al luogo la sua identità, come il rintocco del Big Ben a Londra.',
-    prompt: 'Registra il suono che per te rende questo posto unico.',
+    prompt: 'C’è un suono che vuoi portare con te di questo luogo? Trova qualcosa che gli somigli e registralo prima che diventi solo un ricordo.',
     edges: { r: 'una strana nostalgia', t: 'una sincera curiosità', l: 'qualche tipo di fastidio', b: 'originale' } }
 };
 const POST = { cuscino: { ins: 'pianoforte' }, cono: { ins: 'corno' } };
@@ -1001,7 +1003,7 @@ function drawPosture(sel, f){
 }
 function goPost(){ clearTimeout(tTimer); show('post'); $('pcnt').innerHTML = seg7('0/3', 15); keys(false, false, !!S.post, 'AVANTI');
   onFrame = (f) => drawPosture(S.post, f); drawPosture(S.post, 0); }
-document.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => { ac(); SFX.play('select'); S.post = b.dataset.v;
+document.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => { ac(); SFX.play('select'); if (S.post !== b.dataset.v) S.ask = null; S.post = b.dataset.v;
   document.querySelectorAll('.opt').forEach((o) => { o.setAttribute('aria-pressed', String(o === b)); o.classList.remove('hint'); });
   $('pstage').setAttribute('aria-label', S.post === 'cono' ? 'Un cono che ascolta in una direzione' : 'Un cuscino per sedersi ad ascoltare');
   $('phint').textContent = 'Tocca AVANTI per continuare.';
@@ -1060,7 +1062,8 @@ function layerHead(pre){ const k = flowLayer(), l = L[k];
   $(pre + 'cnt').innerHTML = '<span class="sr">Strato ' + l.n + ' di 3</span>' + seg7(l.n + '/3', 15);
   $(pre + 'post').innerHTML = postChip(); }
 function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec'); layerHead('r');
-  $('rprompt').textContent = l.prompt;
+  if (!S.ask) S.ask = {}; if (!S.ask[k]) S.ask[k] = l.prompt2 && S.post === 'cuscino' && Math.random() < 0.5 ? l.prompt2 : l.prompt;
+  $('rprompt').textContent = S.ask[k];
   buildIcon = makeIcon($('build'), k, l.c, 4, true); buildIcon.frac(st.frac); buildIcon.rot(st.recAng || 0, false); say('');
   drawScope($('scope'), null, null); recUI();
 }
@@ -1302,7 +1305,7 @@ function goFine(){ show('fine'); keys(false, false, false); lastWav = null;
   const ft = makeTrack($('ftrack'), () => S.layer); ft.render(0, null, false, Object.assign({}, MIXON));
   onFrame = null; sendImpression(); }
 $('fretry').addEventListener('click', () => sendImpression());
-$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.demo = false; lastWav = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
+$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.ask = null; S.demo = false; lastWav = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
 
 window.addEventListener('resize', () => { if (cur === 'fx') drawPad($('padc'), padF, L[flowLayer()].c, 0, 0); if (cur === 'rec') drawScope($('scope'), null, null); });
 
