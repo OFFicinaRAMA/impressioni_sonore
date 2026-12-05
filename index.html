@@ -784,7 +784,7 @@ function setMixGains(st, origG, transGs, c){ const ws = stWeights(st), key = EK.
    → compressore di colla → limitatore → clip di sicurezza.
    Il DynamicsCompressor del browser aggiunge da solo un guadagno di compensazione (0,6 × la riduzione a 0 dBFS):
    lo togliamo con un trim, così compressore e limitatore riducono i picchi senza alzare il livello. */
-const MASTER_HEADROOM = -6, MASTER_MAKEUP = 5;
+const MASTER_HEADROOM = -6, MASTER_MAKEUP = 13;
 /* limitatore di traccia: soglia in dBFS e correzione di livello, perché la traccia suoni come prima finché resta sotto soglia */
 const TRACK_LIM = -6, TRACK_LIM_TRIM = 0;
 function dyn(c, thr, ratio, knee, att, rel){ const cp = c.createDynamicsCompressor(); cp.threshold.value = thr; cp.ratio.value = ratio; cp.knee.value = knee; cp.attack.value = att; cp.release.value = rel;
@@ -807,7 +807,18 @@ function buildAll(c, dest, keys, opts){
   return { stops, live };
 }
 
-function ensureCtx(){ if (!ctx) ctx = new AudioContext({ sampleRate: SR }); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+/* Cuffie Bluetooth. Mentre il microfono è aperto il telefono porta le cuffie in modalità "chiamata" (audio mono a bassa
+   qualità) e su iPhone il contesto audio può restare muto anche dopo, nello stato "interrupted" che prima non veniva
+   ripreso. Ora: si riprende ogni stato diverso da "running"; dopo la registrazione si chiude il contesto dell'oscilloscopio,
+   la sessione audio torna in sola riproduzione e, se il contesto principale non riparte, se ne crea uno nuovo. */
+function audioSession(type){ try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+function ensureCtx(){ if (ctx && ctx.state === 'closed') ctx = null; if (!ctx) ctx = new AudioContext({ sampleRate: SR });
+  if (ctx.state !== 'running'){ const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return ctx; }
+function afterMic(){ try { if (micCtx){ micCtx.close(); micCtx = null; } } catch (e) { micCtx = null; } audioSession('playback');
+  if (!ctx) return; const old = ctx; ensureCtx();
+  setTimeout(() => { if (ctx === old && old.state !== 'running' && !isPlaying()){ try { old.close(); } catch (e) {} ctx = null; ensureCtx(); } }, 600); }
+/* al primo tocco dopo un'interruzione (chiamata, cuffie collegate o scollegate) il suono riparte */
+document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running' && !(REC && REC.on)) ensureCtx(); }, true);
 
 /* ======================= ADATTATORE =======================
    Collega le schermate v3 al motore v2. Il soundmark della v3 è l'impronta della v2.
@@ -1083,7 +1094,7 @@ async function recStart(){ const k = flowLayer(), st = S.layer[k];
   if (recStarting) return;
   if (micBlocked){ say('microfono non disponibile: scegli un file'); openPicker(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){ micBlocked = true; say('questo browser non registra: apri il link in Chrome o Safari, o scegli un file'); openPicker(); return; }
-  ac(); stopVoices();
+  ac(); stopVoices(); audioSession('play-and-record');
   recStarting = true; say('consenti il microfono…');
   let stream = null;
   try {
@@ -1094,7 +1105,7 @@ async function recStart(){ const k = flowLayer(), st = S.layer[k];
     try { if (mc){ srcN = mc.createMediaStreamSource(stream); an = mc.createAnalyser(); an.fftSize = 2048; srcN.connect(an); } } catch (e) { srcN = null; an = null; }
     st.frac = 0; st.pad = null; st.buf = null; padF = null; drawPad($('padc'), null, L[k].c, 0, 0); buildIcon.frac(0); buildIcon.rot(0, true);
     REC = { on: true, k, rec, an, t0: performance.now(), ang: 0 };
-    rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); try { if (srcN) srcN.disconnect(); } catch (e) {}
+    rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); try { if (srcN) srcN.disconnect(); } catch (e) {} afterMic();
       if (!chunks.length){ say('registrazione vuota: riprova'); recUI(); return; }
       st.decoding = true; recUI();
       try { st.buf = await ac().decodeAudioData(await new Blob(chunks, { type: rec.mimeType || mime || '' }).arrayBuffer()); engLoad(k, st.buf); setTimeout(() => engPrepare(k), 30); }
@@ -1102,7 +1113,7 @@ async function recStart(){ const k = flowLayer(), st = S.layer[k];
       st.decoding = false; if (cur === 'rec' && flowLayer() === k) recUI(); };
     rec.start(250); requestGeo(k); recStarting = false; recUI(); requestAnimationFrame(recLoop);
   } catch (e) {
-    recStarting = false; if (stream) stream.getTracks().forEach((t) => t.stop());
+    recStarting = false; if (stream) stream.getTracks().forEach((t) => t.stop()); afterMic();
     const n = e && e.name;
     SFX.play('error');
     if (n === 'NotAllowedError' || n === 'SecurityError'){ micBlocked = true; say('permesso del microfono negato: abilitalo nelle impostazioni del browser, o tocca REC per scegliere un file'); }
