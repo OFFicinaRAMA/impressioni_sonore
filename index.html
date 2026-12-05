@@ -927,7 +927,9 @@ function buildLight(c, dest, keys){ irs(); const { mIn } = buildMaster(c, dest),
    la sessione audio torna in sola riproduzione e, se il contesto principale non riparte, se ne crea uno nuovo. */
 function audioSession(type){ try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
 /* latencyHint 'balanced': blocchi audio un po' più grandi del minimo, così un telefono sotto sforzo non resta senza suono */
-function ensureCtx(){ if (ctx && ctx.state === 'closed') ctx = null; if (!ctx) ctx = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' });
+/* iPhone (Safari 17 e successivi): sessione audio in sola riproduzione, così il sito suona anche col tasto silenzioso
+   attivo e non passa all'altoparlante della chiamata */
+function ensureCtx(){ if (ctx && ctx.state === 'closed') ctx = null; if (!ctx){ if (!(REC && REC.on)) audioSession('playback'); ctx = new AudioContext({ sampleRate: SR, latencyHint: 'balanced' }); }
   if (ctx.state !== 'running'){ const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return ctx; }
 function afterMic(){ try { if (micCtx){ micCtx.close(); micCtx = null; } } catch (e) { micCtx = null; } audioSession('playback');
   if (!ctx) return; const old = ctx; ensureCtx();
