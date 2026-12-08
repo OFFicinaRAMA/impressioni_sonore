@@ -52,7 +52,10 @@ function clean(meta){
   for (const k of KEYS){ const l = meta && meta.layers && meta.layers[k]; if (!l) continue;
     layers[k] = { on: !!l.on, frac: num(l.frac, 0, 1) || 0,
       pad: l.pad && num(l.pad.x, 0, 1) !== null && num(l.pad.y, 0, 1) !== null ? { x: l.pad.x, y: l.pad.y } : null,
-      fig: l.fig && typeof l.fig === 'object' ? JSON.parse(JSON.stringify(l.fig).slice(0, 2000)) : null }; }
+      fig: l.fig && typeof l.fig === 'object' ? JSON.parse(JSON.stringify(l.fig).slice(0, 2000)) : null,
+      /* punto e direzione (gradi dal nord) della singola traccia: servono al percorso del cono sulla mappa */
+      geo: l.geo && num(l.geo.lat, -90, 90) !== null && num(l.geo.lon, -180, 180) !== null
+        ? { lat: l.geo.lat, lon: l.geo.lon, acc: num(l.geo.acc, 0, 100000), hdg: num(l.geo.hdg, 0, 360) } : null }; }
   return { post: meta && (meta.post === 'cono' || meta.post === 'cuscino') ? meta.post : null, geo, layers, dur: num(meta && meta.dur, 0, 120) };
 }
 

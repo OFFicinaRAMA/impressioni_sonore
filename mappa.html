@@ -84,6 +84,10 @@ body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased
 .wires .halo{stroke:var(--lcd);stroke-width:7;fill:none;stroke-linecap:round}
 .wires .w{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-dasharray:7 6;stroke-linecap:round}
 .wires .tmp{stroke:var(--pri)}
+.wires .route{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wires .rhalo{stroke:var(--lcd);stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wires .rt{fill:var(--ink);stroke:var(--lcd);stroke-width:2;stroke-linejoin:round}
+.wires .rt.sel{fill:var(--pri)}
 .wires.play .w:not(.tmp){animation:flow .9s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-13}}
 .mk.inflow .lab{background:var(--pri)}
@@ -236,7 +240,7 @@ function figureSVG(it){
 /* fondo OpenFreeMap (stile positron, dati OpenStreetMap): gratuito, senza chiave e senza limiti di richieste.
    CARTO ora chiede una chiave e i server di OpenStreetMap non vanno usati come fondo per un'app. */
 const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [CENTER[1], CENTER[0]], zoom: 17, maxZoom: 19.5, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: false } });
-map.touchZoomRotate.disableRotation();
+map.touchZoomRotate.disableRotation(); window.__map = map;
 const pin = (html, lat, lon) => { const el = document.createElement('div'); el.innerHTML = html; return { el, m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lon, lat]).addTo(map) }; };
 pin('<div class="here" style="transform:none">SMS Rifredi · androne</div>', CENTER[0], CENTER[1]).el.style.pointerEvents = 'none';
 
@@ -259,9 +263,37 @@ function addItem(it, isNew){ items.push(it);
   p.el.setAttribute('role', 'button'); p.el.tabIndex = 0; p.el.dataset.id = it.id; p.el.setAttribute('aria-label', 'Impressione n. ' + it.id + ', ' + (it.post || ''));
   p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItem(it); } });
   wireDrag(p.el, it);
-  markers[it.id] = { el: p.el, m: p.m }; pos[it.id] = [lon, lat]; markFlow(); }
+  markers[it.id] = { el: p.el, m: p.m }; pos[it.id] = [lon, lat];
+  const r = routeOf(it); if (r) ROUTE[it.id] = { pts: r, fan: [lon, lat], open: false };
+  markFlow(); updateRoutes(); }
+
+/* ---------- percorso del cono ----------
+   Col cono ogni traccia ha il suo punto GPS e la sua direzione (bussola). Da vicino l'impressione diventa un percorso:
+   una linea tra i punti, nell'ordine tonica → segnale → soundmark, con un triangolo per traccia che punta dove era rivolto il telefono.
+   Da lontano, quando il percorso sullo schermo è più corto di 40 px, torna un unico segno. */
+const ROUTE = {}, ROUTE_PX = 40;
+function bearing(a, b){ const r = Math.PI/180, y = Math.sin((b[0] - a[0])*r)*Math.cos(b[1]*r), x = Math.cos(a[1]*r)*Math.sin(b[1]*r) - Math.sin(a[1]*r)*Math.cos(b[1]*r)*Math.cos((b[0] - a[0])*r);
+  return (Math.atan2(y, x)/r + 360) % 360; }
+function metres(a, b){ const r = Math.PI/180, dl = (b[1] - a[1])*r, dn = (b[0] - a[0])*r, h = Math.sin(dl/2)**2 + Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2; return 2*6371000*Math.asin(Math.sqrt(h)); }
+function routeOf(it){ if (it.post !== 'cono' || !it.layers) return null;
+  const p = KEYS.map((k) => it.layers[k] && it.layers[k].geo).filter((g) => g && typeof g.lat === 'number').map((g) => [g.lon, g.lat, typeof g.hdg === 'number' ? g.hdg : null]);
+  if (p.length < 2) return null;
+  /* senza bussola: la direzione verso il punto successivo (l'ultimo prende quella di chi lo precede) */
+  p.forEach((q, i) => { if (q[2] == null) q[2] = i < p.length - 1 ? bearing(q, p[i + 1]) : bearing(p[i - 1], q); });
+  return p; }
+function routeLen(id){ const p = ROUTE[id] && ROUTE[id].pts; if (!p) return 0; let s = 0; for (let i = 1; i < p.length; i++) s += metres(p[i - 1], p[i]); return s; }
+/* punta di freccia con l'incavo dietro: si legge subito dove punta */
+const TRI = '0,-11 7,8 0,4 -7,8';
+const triSVG = (deg, s) => '<svg width="' + s + '" height="' + s + '" viewBox="-12 -12 24 24"><polygon points="' + TRI + '" transform="rotate(' + deg.toFixed(0) + ')" fill="#111" stroke="#FBFBF8" stroke-width="2" stroke-linejoin="round"/></svg>';
+const CONO_SVG = '<svg width="34" height="24" viewBox="0 0 34 24"><polygon points="1,12 33,1 33,23" fill="#111" stroke="#FBFBF8" stroke-width="2"/></svg>';
+function updateRoutes(){ for (const id in ROUTE){ const R = ROUTE[id], mk = markers[id]; if (!mk) continue;
+  let ext = 0; const P = R.pts.map((q) => map.project([q[0], q[1]]));
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) ext = Math.max(ext, Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y));
+  const openNow = ext >= ROUTE_PX; if (openNow === R.open) continue; R.open = openNow;
+  const at = openNow ? [R.pts[0][0], R.pts[0][1]] : R.fan; mk.m.setLngLat(at); pos[id] = at;
+  mk.el.querySelector('.mk svg').outerHTML = openNow ? triSVG(R.pts[0][2], 32) : CONO_SVG; } }
 function removeItem(id){ const i = items.findIndex((x) => x.id === id); if (i < 0) return; items.splice(i, 1);
-  if (markers[id]) markers[id].m.remove(); delete markers[id]; delete pos[id]; delete BUF[id];
+  if (markers[id]) markers[id].m.remove(); delete markers[id]; delete pos[id]; delete BUF[id]; delete ROUTE[id];
   if (open && open.id === id) closeItem();
   if (links.some((l) => l.includes(id))){ links = links.filter((l) => !l.includes(id)); syncFlow(); } }
 /* mappa.html#n=12 (dal telefono, a fine percorso): centra e apre quell'impressione appena arriva */
@@ -309,13 +341,14 @@ function openItem(it){
   open = it; const mk = markers[it.id]; if (mk) mk.el.querySelector('.mk').classList.add('sel');
   const t = new Date(it.ora), hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   $('ptitle').textContent = 'n. ' + two(it.id);
-  $('pmeta').textContent = hh + ' · ' + (it.post === 'cono' ? 'cono · corno' : 'cuscino · pianoforte') + (it.geo ? '' : ' · posizione mancante');
+  const rl = ROUTE[it.id] ? Math.round(routeLen(it.id)) : 0;
+  $('pmeta').textContent = hh + ' · ' + (it.post === 'cono' ? 'cono · corno' : 'cuscino · pianoforte') + (it.geo ? '' : ' · posizione mancante') + (rl ? ' · percorso di ' + rl + ' m' : '');
   $('pshape').innerHTML = it.post === 'cono' ? '<svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><polygon points="1,12 33,1 33,23" fill="#E0532C"/></svg>' : '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="#E0532C"/></svg>';
   $('pfig').innerHTML = figureSVG(it);
   $('prows').innerHTML = KEYS.filter((k) => it.layers && it.layers[k]).map((k) => { const ly = it.layers[k];
     return '<div class="' + (ly.on ? '' : 'off') + '"><i style="background:' + COL[k] + '"></i><span>' + NAME[k] + (ly.frac < 1 ? ' · incompleta' : '') + (ly.on ? '' : ' · spenta') + '</span></div>'; }).join('');
-  menu(false); $('panel').hidden = false; if (!FLOW.on) playSolo(it); }
-function closeItem(){ stopSolo(); if (open && markers[open.id]) markers[open.id].el.querySelector('.mk').classList.remove('sel'); open = null; menu(false); $('panel').hidden = true; }
+  menu(false); $('panel').hidden = false; drawWires(); if (!FLOW.on) playSolo(it); }
+function closeItem(){ stopSolo(); if (open && markers[open.id]) markers[open.id].el.querySelector('.mk').classList.remove('sel'); open = null; menu(false); $('panel').hidden = true; drawWires(); }
 $('pfig').addEventListener('click', () => { if (!open) return; if (SOLO) stopSolo(); else if (FLOW.on) toast('Il flusso sta suonando: fermalo per ascoltare la singola impressione'); else playSolo(open); });
 map.on('click', closeItem);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (!$('pmenu').hidden) menu(false); else closeItem(); } });
@@ -409,10 +442,13 @@ map.getCanvasContainer().insertBefore(wires, map.getCanvas().nextSibling);
 let TMP = null;
 function drawWires(){ const P = (id) => map.project(pos[id]); let h = '';
   const seg = (a, b, cls) => { const d = 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'L' + b.x.toFixed(1) + ' ' + b.y.toFixed(1); return '<path class="halo" d="' + d + '"/><path class="w' + (cls ? ' ' + cls : '') + '" d="' + d + '"/>'; };
+  for (const id in ROUTE){ const R = ROUTE[id]; if (!R.open || !markers[id]) continue; const Q = R.pts.map((q) => map.project([q[0], q[1]])), sel = open && open.id === Number(id) ? ' sel' : '';
+    const d = 'M' + Q.map((q) => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L'); h += '<path class="rhalo" d="' + d + '"/><path class="route" d="' + d + '"/>';
+    for (let i = 1; i < Q.length; i++) h += '<polygon class="rt' + sel + '" points="' + TRI + '" transform="translate(' + Q[i].x.toFixed(1) + ' ' + Q[i].y.toFixed(1) + ') rotate(' + R.pts[i][2].toFixed(0) + ') scale(1.2)"/>'; }
   links.forEach(([a, b]) => { if (pos[a] && pos[b]) h += seg(P(a), P(b)); });
   if (TMP && pos[TMP.id]) h += seg(P(TMP.id), TMP.to, 'tmp');
   wires.innerHTML = h; wires.classList.toggle('play', FLOW.on); }
-map.on('move', drawWires); map.on('resize', drawWires);
+map.on('move', () => { updateRoutes(); drawWires(); }); map.on('resize', () => { updateRoutes(); drawWires(); });
 
 /* trascinare da un'impressione all'altra: il filo segue il dito, rilasciando su un'altra si collegano.
    Un tocco senza trascinare apre il pannello, come prima. */

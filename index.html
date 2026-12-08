@@ -1179,6 +1179,7 @@ function drawPosture(sel, f){
 function goPost(){ clearTimeout(tTimer); show('post'); $('pcnt').innerHTML = seg7('0/3', 15); keys(false, false, !!S.post, 'AVANTI');
   onFrame = (f) => drawPosture(S.post, f); drawPosture(S.post, 0); }
 document.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => { ac(); SFX.play('select'); if (S.post !== b.dataset.v) S.ask = null; S.post = b.dataset.v;
+  if (S.post === 'cono') startCompass();   /* su iPhone il permesso della bussola si chiede qui, al tocco */
   document.querySelectorAll('.opt').forEach((o) => { o.setAttribute('aria-pressed', String(o === b)); o.classList.remove('hint'); });
   $('pstage').setAttribute('aria-label', S.post === 'cono' ? 'Un cono che ascolta in una direzione' : 'Un cuscino per sedersi ad ascoltare');
   $('phint').textContent = 'Tocca AVANTI per continuare.';
@@ -1302,7 +1303,33 @@ function recMime(){ const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp
   try { for (const m of c) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} return ''; }
 function say(t){ const e = $('rstate'); if (e.textContent !== t) e.textContent = t; }
 function openPicker(){ try { $('filein').click(); } catch (e) {} }
-function requestGeo(k){ try { navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => { S.layer[k].geo = { lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy) }; }, () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); } catch (e) {} }
+/* ---------- posizione e direzione di ogni traccia ----------
+   Durante la registrazione il GPS resta in ascolto e tiene il punto più recente e affidabile: chi si muove col cono
+   lascia tre punti diversi, uno per traccia. Col cono si legge anche la bussola del telefono (dove punta la parte alta
+   dello schermo) e si fa la media circolare delle letture durante la registrazione. */
+const fixOf = (p) => ({ lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now() });
+function bestFix(fixes){ const good = fixes.filter((f) => f.acc <= 30); if (good.length) return good[good.length - 1]; return fixes.reduce((a, b) => (b.acc < a.acc ? b : a)); }
+function setGeo(k, f){ S.layer[k].geo = { lat: f.lat, lon: f.lon, acc: f.acc }; }
+function requestGeo(k){ try { navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => setGeo(k, fixOf(p)), () => {}, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }); } catch (e) {} }
+let GEOW = null, HDGS = null, COMPASS = null, compassOn = false;
+function geoStart(k){ geoEnd(true); HDGS = []; if (!navigator.geolocation) return;
+  const w = { k, fixes: [] }; GEOW = w;
+  try { w.id = navigator.geolocation.watchPosition((p) => { w.fixes.push(fixOf(p)); setGeo(w.k, bestFix(w.fixes)); }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }); } catch (e) {} }
+function geoEnd(abort){ const w = GEOW; if (!w) return;
+  if (!abort){ const h = circMean(HDGS || []); S.layer[w.k].hdg = h != null ? h : (COMPASS && Date.now() - COMPASS.t < 10000 ? COMPASS.v : null); }
+  HDGS = null;
+  /* se il primo punto non è ancora arrivato, il GPS resta acceso ancora qualche secondo */
+  const off = () => { try { navigator.geolocation.clearWatch(w.id); } catch (e) {} if (GEOW === w) GEOW = null; };
+  if (abort || w.fixes.length) off(); else setTimeout(off, 8000); }
+function circMean(a){ if (!a.length) return null; let x = 0, y = 0; a.forEach((d) => { x += Math.cos(d*Math.PI/180); y += Math.sin(d*Math.PI/180); });
+  if (Math.hypot(x, y) < 1e-6) return null; return (Math.atan2(y, x)*180/Math.PI + 360) % 360; }
+function startCompass(){ if (compassOn) return;
+  const on = () => { if (compassOn) return; compassOn = true;
+    const h = (e) => { let v = null; if (typeof e.webkitCompassHeading === 'number') v = e.webkitCompassHeading; else if (e.absolute && typeof e.alpha === 'number') v = 360 - e.alpha;
+      if (v == null || !isFinite(v)) return; const sa = (screen.orientation && screen.orientation.angle) || window.orientation || 0; v = ((v + sa) % 360 + 360) % 360;
+      COMPASS = { v, t: Date.now() }; if (HDGS && HDGS.length < 4000) HDGS.push(v); };
+    window.addEventListener('deviceorientationabsolute', h); window.addEventListener('deviceorientation', h); };
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') on(); }).catch(() => {}); else on(); } catch (e) {} }
 async function recStart(){ const k = flowLayer(), st = S.layer[k];
   if (recStarting) return;
   if (micBlocked){ say('microfono non disponibile: scegli un file'); openPicker(); return; }
@@ -1324,7 +1351,7 @@ async function recStart(){ const k = flowLayer(), st = S.layer[k];
       try { st.buf = await ac().decodeAudioData(await new Blob(chunks, { type: rec.mimeType || mime || '' }).arrayBuffer()); engLoad(k, st.buf); setTimeout(() => engPrepare(k), 30); }
       catch (e) { say('questo browser non riesce ad aprire la registrazione: scegli un file'); }
       st.decoding = false; if (cur === 'rec' && flowLayer() === k) recUI(); };
-    rec.start(250); requestGeo(k); recStarting = false; recUI(); requestAnimationFrame(recLoop);
+    rec.start(250); geoStart(k); recStarting = false; recUI(); requestAnimationFrame(recLoop);
   } catch (e) {
     recStarting = false; if (stream) stream.getTracks().forEach((t) => t.stop()); afterMic();
     const n = e && e.name;
@@ -1341,7 +1368,7 @@ function recLoop(now){ if (!REC || !REC.on) return; const st = S.layer[REC.k];
   st.frac = Math.min(1, (now - REC.t0)/REC_MS); REC.ang = REDUCED ? 0 : Math.floor((now - REC.t0)/FPS)*9; st.recAng = REC.ang; buildIcon.frac(st.frac); buildIcon.rot(REC.ang, true); recUI();
   if (st.frac >= 1) recStop(); else requestAnimationFrame(recLoop); }
 function recStop(){ if (!REC || !REC.on) return; const st = S.layer[REC.k];
-  REC.on = false; try { if (REC.rec.state === 'recording') REC.rec.stop(); } catch (e) {}
+  REC.on = false; try { if (REC.rec.state === 'recording') REC.rec.stop(); } catch (e) {} geoEnd(false);
   st.frac = Math.max(st.frac, 0.04); buildIcon.frac(st.frac); buildIcon.rot(st.recAng, false); drawScope($('scope'), null, null); REC = null; recUI();
   setTimeout(() => SFX.play(st.frac >= 1 ? 'done' : 'stop'), 250); }
 /* cursore: il numero segue il dito, la pulizia si ricalcola quando lo stacchi */
@@ -1351,7 +1378,7 @@ $('nr').addEventListener('input', () => nrLabel($('nr').value/100));
 $('nr').addEventListener('change', () => { const k = flowLayer(), v = $('nr').value/100; if (cur !== 'rec' || !S.layer[k].buf) return;
   nrBusy = true; $('nrrow').classList.add('busy'); $('nrv').textContent = 'pulisco…';
   setTimeout(() => { try { engDenoise(k, v); } catch (e) {} nrBusy = false; $('nrrow').classList.remove('busy'); nrLabel(v); }, 30); });
-function recAbort(){ if (REC && REC.on){ REC.on = false; try { REC.rec.stop(); } catch (e) {} } REC = null; }
+function recAbort(){ if (REC && REC.on){ REC.on = false; try { REC.rec.stop(); } catch (e) {} geoEnd(true); } REC = null; }
 kRec.addEventListener('click', () => { if (dis(kRec) || cur !== 'rec') return; if (REC && REC.on) recStop(); else if (micBlocked) openPicker(); else recStart(); });
 /* in alternativa al microfono: un file audio dal telefono */
 $('filein').addEventListener('change', async (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f || cur !== 'rec') return; const k = flowLayer(), st = S.layer[k];
@@ -1497,9 +1524,16 @@ function wav(buf){ const n = buf.length, ch = buf.numberOfChannels, ab = new Arr
   const d = []; for (let c = 0; c < ch; c++) d.push(buf.getChannelData(c)); let o = 44;
   for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++){ const s = Math.max(-1, Math.min(1, d[c][i])); v.setInt16(o, s < 0 ? s*0x8000 : s*0x7FFF, true); o += 2; } return new Uint8Array(ab); }
 function b64(u8){ let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
-function impressionMeta(){ const geo = KEYS.map((k) => S.layer[k].geo).find((g) => g) || null, layers = {};
+/* posizione dell'impressione: col cono il primo punto del percorso (ogni traccia ha il suo punto e la sua direzione);
+   col cuscino un solo punto fermo, media dei punti delle tracce pesata sulla precisione */
+function impressionMeta(){ const layers = {}, pts = KEYS.map((k) => S.layer[k].buf && S.layer[k].geo ? S.layer[k].geo : null).filter(Boolean);
+  let geo = null;
+  if (pts.length && S.post === 'cono') geo = { lat: pts[0].lat, lon: pts[0].lon, acc: pts[0].acc };
+  else if (pts.length){ let w = 0, la = 0, lo = 0; pts.forEach((p) => { const q = 1/Math.pow(Math.max(5, p.acc || 50), 2); w += q; la += p.lat*q; lo += p.lon*q; });
+    geo = { lat: la/w, lon: lo/w, acc: Math.min(...pts.map((p) => p.acc || 9999)) }; }
   KEYS.forEach((k) => { const l = S.layer[k]; if (!l.buf) return;
-    layers[k] = { on: !!MIXON[k], frac: l.frac, pad: l.pad, fig: k === 'tonica' ? { ang: l.ton.ang, mult: l.ton.mult } : (k === 'segnale' ? { rB: l.seg.rB, rS: l.seg.rS } : { aV: l.sm.aV, aP: l.sm.aP }) }; });
+    layers[k] = { on: !!MIXON[k], frac: l.frac, pad: l.pad, fig: k === 'tonica' ? { ang: l.ton.ang, mult: l.ton.mult } : (k === 'segnale' ? { rB: l.seg.rB, rS: l.seg.rS } : { aV: l.sm.aV, aP: l.sm.aP }),
+      geo: l.geo ? { lat: l.geo.lat, lon: l.geo.lon, acc: l.geo.acc, hdg: S.post === 'cono' && l.hdg != null ? Math.round(l.hdg) : null } : null }; });
   return { post: S.post, geo, layers, dur: MIX_SEC }; }
 let lastWav = null, lastBytes = null, lastId = null, sending = false;
 /* il file dell'impressione si prepara una volta sola e serve sia per l'invio sia per lo scaricamento */
