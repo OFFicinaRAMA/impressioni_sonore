@@ -6,6 +6,7 @@ Il sito dei telefoni (`index.html`) e la mappa dell'androne (`mappa.html`) sono 
 
 - telefoni (QR code): `https://officinarama.github.io/impressioni_sonore/`
 - mappa per l'iPad: `https://officinarama.github.io/impressioni_sonore/mappa.html` (in Safari, poi Condividi > Aggiungi a Home per averla a tutto schermo)
+- dalla schermata finale del telefono si apre `mappa.html#n=<numero>`: la mappa si centra sulla propria impressione e la apre
 - server: `https://158-180-231-253.sslip.io` (scritto in `SERVER_FISSO`, in cima alla sezione di invio di `index.html` e `mappa.html`)
 
 Non serve più aggiungere `?server=` agli indirizzi. Resta possibile per le prove (`?server=https://altro-indirizzo`): ha la precedenza sul server fisso e il telefono lo ricorda, quindi dopo una prova riapri il link con l'indirizzo giusto.

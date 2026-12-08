@@ -182,7 +182,11 @@ function addItem(it, isNew){ items.push(it);
   p.el.setAttribute('role', 'button'); p.el.tabIndex = 0; p.el.setAttribute('aria-label', 'Impressione n. ' + it.id + ', ' + (it.post || ''));
   const go = (e) => { e.stopPropagation(); openItem(it); };
   p.el.addEventListener('click', go); p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
-  markers[it.id] = p.el; }
+  markers[it.id] = p.el; pos[it.id] = [lon, lat]; }
+/* mappa.html#n=12 (dal telefono, a fine percorso): centra e apre quell'impressione appena arriva */
+const pos = {}; let want = (() => { const m = /n=(\d+)/.exec(location.hash || ''); return m ? Number(m[1]) : 0; })();
+function goWanted(){ if (!want) return; const it = items.find((x) => x.id === want); if (!it) return; want = 0;
+  map.jumpTo({ center: pos[it.id], zoom: Math.max(map.getZoom(), 17) }); openItem(it); }
 function counts(){ $('cnt').innerHTML = '<span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">' + items.length + '</span>' + seg7(String(items.length).padStart(2, ' '), 64);
   $('nq').textContent = items.filter((x) => x.post !== 'cono').length; $('nc').textContent = items.filter((x) => x.post === 'cono').length; }
 
@@ -219,7 +223,7 @@ async function poll(){
     const r = await fetch(SERVER + '/api/impressioni?dopo=' + lastId, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
     const j = await r.json(), now = new Date(), hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     (j.impressioni || []).forEach((it) => { addItem(it, !first); lastId = Math.max(lastId, it.id); if (!first) toast('Nuova impressione n. ' + it.id + ' · ' + (it.post || '')); });
-    counts(); status(true, 'collegata al server · ' + hh);
+    counts(); status(true, 'collegata al server · ' + hh); goWanted();
     $('empty').hidden = items.length > 0; if (!items.length) $('empty').innerHTML = '<b>In attesa</b>Le impressioni compariranno qui appena qualcuno tocca LASCIA sul telefono.';
     first = false;
   } catch (e) { status(false, 'server non raggiungibile · riprovo'); }

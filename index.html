@@ -116,6 +116,20 @@ body{overflow-wrap:break-word}
 .stage>*{width:var(--S)}
 .scopebox{flex:none;height:var(--sh);border:2px solid var(--ink)}
 .stage .recrow{min-height:22px}
+/* cursore del rumore del microfono: zona comandi, sopra il piede */
+.nrrow{flex:none;display:flex;flex-direction:column;gap:2px;font-size:12.5px;margin-top:8px}
+.nrrow .nrs{display:flex;align-items:center;gap:10px}
+.nrrow .nrs span{flex:none;color:var(--ink2)}
+#nr{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:28px;background:transparent;margin:0}
+#nr::-webkit-slider-runnable-track{height:4px;background:var(--ink)}
+#nr::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;background:var(--pri);border:2px solid var(--ink);border-radius:0}
+#nr::-moz-range-track{height:4px;background:var(--ink)}
+#nr::-moz-range-thumb{width:16px;height:16px;background:var(--pri);border:2px solid var(--ink);border-radius:0}
+#nr:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.nrrow.busy #nrv{color:var(--pri);font-weight:600}
+/* fine: collegamento alla mappa, distinto dagli altri */
+.maplink{display:inline-block;background:var(--pri);color:var(--ink);border:2px solid var(--ink);padding:10px 16px;font-weight:700;text-decoration:none;font-size:15px}
+.maplink:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 /* il riquadro della figura è un quadrato, largo quanto l'oscilloscopio, con dentro il cerchio e la figura */
 .buildbox{flex:none;height:var(--S);border:2px solid var(--ink);display:grid;place-items:center;padding:6px}
 .buildbox .build{width:100%;height:100%;display:grid;place-items:center}
@@ -231,6 +245,8 @@ dialog.conf .pkey{width:100%}
         <div class="recrow"><span id="rtime"></span><span id="rstate" aria-live="polite"></span><input type="file" id="filein" accept="audio/*" hidden></div>
         <div class="buildbox"><div class="build" id="build" role="img" aria-label="La figura dello strato si riempie mentre registri"></div></div>
         </div>
+        <div class="nrrow" id="nrrow" hidden><div><span>Rumore del microfono</span> · <span id="nrv"></span></div>
+          <div class="nrs"><span>lascia</span><input type="range" id="nr" min="0" max="100" step="5" aria-label="Quanto rumore del microfono togliere: a sinistra lo lasci, a destra lo togli"><span>togli</span></div></div>
         <div class="foot"><span id="rhint"></span><span class="chip post" id="rpost" style="margin-left:auto"></span></div>
       </section>
 
@@ -259,6 +275,7 @@ dialog.conf .pkey{width:100%}
         <h1 id="ftitle">Impressione<br>lasciata</h1>
         <p class="txt" id="fmsg" style="max-width:32ch" aria-live="polite"></p>
         <p class="txt" id="fnum" style="font-family:var(--mono);font-style:italic"></p>
+        <a class="maplink" id="fmap" href="mappa.html" target="_blank" rel="noopener">trova la tua impressione sulla mappa →</a>
         <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><button type="button" id="fretry" class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="fdown" class="tlink" style="text-decoration:underline">scarica l'impressione</button><button type="button" id="frestart" class="tlink" style="text-decoration:underline">ricomincia</button></div>
         <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div>
       </section>
@@ -541,6 +558,35 @@ function fft(re, im, inv){ const n = re.length;
     for (let k = 0; k < h; k++){ const wr = Math.cos(ang*k), wi = Math.sin(ang*k);
       for (let i = k; i < n; i += len){ const b = i + h, tr = re[b]*wr - im[b]*wi, ti = re[b]*wi + im[b]*wr; re[b] = re[i] - tr; im[b] = im[i] - ti; re[i] += tr; im[i] += ti; } } }
   if (inv) for (let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; } }
+/* ======================= RIDUZIONE DEL RUMORE DEL MICROFONO =======================
+   Il rumore interno di registrazione (soffio del preamplificatore, ronzio di fondo) è stazionario: c'è sempre, con la stessa
+   forma spettrale. Per ogni banda di frequenza si stima il suo livello come il 15° percentile del segnale nel tempo, cioè il
+   fondo sotto cui il microfono non scende mai; poi si attenua solo quello che resta vicino a quel fondo. I suoni ambientali,
+   anche deboli, salgono sopra il fondo nella loro banda e passano. Attenuazione limitata (mai a zero), guadagno che si apre
+   subito e si richiude piano, media tra bande vicine: niente "acqua" metallica né code tagliate.
+   amt 0 = nessun intervento · 1 = massimo (fondo attenuato di circa 24 dB). */
+function hp25(x){ /* passa-alto a 25 Hz: componente continua e colpi di maneggio, sotto l'udibile */
+  const w = 2*Math.PI*25/SR, al = Math.sin(w)/(2*Math.SQRT1_2), c = Math.cos(w), a0 = 1 + al;
+  const b0 = (1 + c)/2/a0, b1 = -(1 + c)/a0, b2 = b0, a1 = -2*c/a0, a2 = (1 - al)/a0, y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++){ const v = b0*x[i] + b1*x1 + b2*x2 - a1*y1 - a2*y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; }
+function denoise(x, amt){
+  const y = hp25(x), N = 2048, H = 512, B = N/2 + 1; if (!(amt > 0.01) || y.length < 4*N) return y;
+  const F = Math.floor((y.length - N)/H) + 1, win = new Float64Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/N);
+  const re = new Float64Array(N), im = new Float64Array(N), mag = new Float32Array(F*B);
+  const frame = (f) => { const o = f*H; for (let i = 0; i < N; i++){ re[i] = y[o + i]*win[i]; im[i] = 0; } fft(re, im, false); };
+  for (let f = 0; f < F; f++){ frame(f); for (let b = 0; b < B; b++) mag[f*B + b] = Math.hypot(re[b], im[b]); }
+  /* fondo di rumore per banda: 15° percentile nel tempo, poi media su 5 bande vicine */
+  const col = new Float32Array(F), nz0 = new Float32Array(B), nz = new Float32Array(B), q = Math.floor(0.15*(F - 1));
+  for (let b = 0; b < B; b++){ for (let f = 0; f < F; f++) col[f] = mag[f*B + b]; col.sort(); nz0[b] = col[q]; }
+  for (let b = 0; b < B; b++){ let s = 0, n = 0; for (let d = -2; d <= 2; d++){ const j = b + d; if (j >= 0 && j < B){ s += nz0[j]; n++; } } nz[b] = s/n; }
+  const beta = 1.5 + 2.5*amt, floor = Math.pow(10, (-4 - 20*amt)/20), REL = 0.7;
+  const g = new Float32Array(B), gs = new Float32Array(B).fill(1), out = new Float64Array(y.length), ws = new Float64Array(y.length);
+  for (let f = 0; f < F; f++){ frame(f);
+    for (let b = 0; b < B; b++) g[b] = Math.max(floor, 1 - beta*nz[b]/(mag[f*B + b] + 1e-12));
+    for (let b = 0; b < B; b++){ const gm = (g[Math.max(0, b - 1)] + g[b] + g[Math.min(B - 1, b + 1)])/3; gs[b] = gm >= gs[b] ? gm : gs[b]*REL + gm*(1 - REL); }
+    for (let b = 0; b < B; b++){ re[b] *= gs[b]; im[b] *= gs[b]; if (b > 0 && b < N/2){ re[N - b] *= gs[b]; im[N - b] *= gs[b]; } }
+    fft(re, im, true); const o = f*H; for (let i = 0; i < N; i++){ out[o + i] += re[i]*win[i]; ws[o + i] += win[i]*win[i]; } }
+  const z = new Float32Array(y.length); for (let i = 0; i < y.length; i++) z[i] = ws[i] > 1e-3 ? out[i]/ws[i] : y[i]; return z; }
 function dominantPitch(x, lo, hi){
   const N = 16384, re = new Float64Array(N), im = new Float64Array(N), acc = new Float64Array(N/2), frames = Math.max(1, Math.min(8, Math.floor(x.length/N)));
   for (let f = 0; f < frames; f++){ const off = Math.max(0, Math.floor((x.length - N)*(f + 0.5)/frames));
@@ -692,10 +738,16 @@ function v2synth(kind){
   return x;
 }
 const EXNAME = { tonica: 'Esempio sintetico: traffico con passaggi di auto', segnale: 'Esempio sintetico: cigolio di una porta', impronta: 'Esempio sintetico: richiami acuti di uccelli' };
-function setSampleE(key, data, name){
+/* nr: quanto rumore del microfono togliere (0–1). La registrazione originale resta in st.src,
+   così la sensibilità si può cambiare quante volte si vuole senza perdere nulla. */
+const NR_DEF = 0.35;
+function setSampleE(key, data, name, nr){
   let x = data; if (x.length > 20*SR) x = x.slice(0, 20*SR);
-  x = makeLoopable(normalize(Float32Array.from(x), -20), 0.3);
-  const st = ES[key]; st.raw = x; st.name = name; st.proc = {}; st.pitch = {}; st.extra = null; st.shim = null; st.ver++;
+  const st = ES[key]; st.src = x; st.nr = nr || 0; st.name = name; cleanSample(key);
+}
+function cleanSample(key){ const st = ES[key];
+  const x = st.nr > 0 ? denoise(st.src, st.nr) : Float32Array.from(st.src);
+  st.raw = makeLoopable(normalize(x, -20), 0.3); st.proc = {}; st.pitch = {}; st.extra = null; st.shim = null; st.ver++;
   if (st.pad) ['A', 'B', 'C'].forEach((v) => ensureProc(key, v)); else if (st.eff) ensureProc(key, st.eff);
 }
 /* ======================= GRAFO AUDIO ======================= */
@@ -866,7 +918,10 @@ function buildMaster(c, dest){
   const glue = dyn(c, -20, 3, 8, 0.01, 0.25), lim = dyn(c, -3, 20, 0, 0.002, 0.25), clip = safeClip(c);
   chainNodes(glue.o, gn(c, dB(MASTER_MAKEUP)), lim.i); chainNodes(lim.o, clip, dest);
   const T = tempParams(M.temp), mg = gn(c, dB(M.vol)), ls = biq(c, 'lowshelf', 250, null, T.ls), hs = biq(c, 'highshelf', T.hf, null, T.hs), mIn = gn(c, dB(MASTER_HEADROOM));
-  chainNodes(mIn, ls, hs, mg, glue.i);
+  /* antirumore del master: passa-alto a 30 Hz (rombo, colpi e componente continua che gli effetti possono accumulare),
+     sotto la banda dei suoni ambientali; il rumore del microfono si toglie traccia per traccia, prima degli effetti */
+  const sub = biq(c, 'highpass', 30, 0.707);
+  chainNodes(mIn, sub, ls, hs, mg, glue.i);
   const dIn = gn(c, 1), d = c.createDelay(2); d.delayTime.value = 0.42; dIn.connect(d); d.connect(onePole(c, 3000)).connect(gn(c, 0.55)).connect(d); d.connect(mIn);
   return { mIn, dIn, ls, hs, mg }; }
 function buildAll(c, dest, keys, opts){
@@ -947,7 +1002,12 @@ function engSetPad(k, f){ const st = ES[E2[k]]; st.pad = f ? toEnginePad(f) : nu
 function engPrepare(k){ const k2 = E2[k]; if (ES[k2].raw) ['A', 'B', 'C'].forEach((v) => ensureProc(k2, v)); }
 /* da un AudioBuffer qualsiasi a un campione mono a 44,1 kHz per il motore */
 function toMono(b){ const n = b.length, x = new Float32Array(n); for (let ch = 0; ch < b.numberOfChannels; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < n; i++) x[i] += d[i]/b.numberOfChannels; } return x; }
-function engLoad(k, audioBuffer){ setSampleE(E2[k], toMono(audioBuffer), 'registrazione'); engSetPad(k, S.layer[k].pad); }
+function engLoad(k, audioBuffer){ if (S.layer[k].nr == null) S.layer[k].nr = NR_DEF; setSampleE(E2[k], toMono(audioBuffer), 'registrazione', S.layer[k].nr); engSetPad(k, S.layer[k].pad); }
+/* cursore dell'anteprima: ricalcola la pulizia dalla registrazione originale; se l'anteprima suonava, riparte */
+function engDenoise(k, v){ const k2 = E2[k], st = ES[k2]; S.layer[k].nr = v; if (!st.src) return;
+  const was = isPlaying() && cur === 'rec'; if (was) stopVoices();
+  st.nr = v; cleanSample(k2); engSetPad(k, S.layer[k].pad); setTimeout(() => engPrepare(k), 30);
+  if (was && engPlay([k], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
 let PLAY = null;   // { stops, live, bus, keys, mode }
 const isPlaying = () => !!PLAY;
 function engStop(){ if (!PLAY) return; for (const n of PLAY.stops){ try { n.stop(); } catch (e) {} } try { PLAY.bus.disconnect(); } catch (e) {} PLAY = null; }
@@ -1198,6 +1258,8 @@ function recUI(){ if (cur === 'fx') return fxUI(); if (cur !== 'rec') return; co
   else if (st.buf) say('per registrare di nuovo schiacciare REC');
   else if (!recStarting && !$('rstate').textContent) say('premi REC per registrare');
   $('rhint').textContent = on ? 'sto registrando' : (st.buf ? 'registrato · AVANTI per gli effetti' : 'leggi, ascolta, poi premi REC');
+  const nrOn = !!st.buf && !on && !st.decoding && !S.demo; $('nrrow').hidden = !nrOn;
+  if (nrOn && !nrBusy){ const v = st.nr == null ? NR_DEF : st.nr; $('nr').value = Math.round(v*100); nrLabel(v); }
   kRec.classList.toggle('rec-on', on); kRec.classList.toggle('hint', !st.buf && !on && !st.decoding);
   $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', on ? 'Ferma la registrazione' : 'Registra');
   keys(true, ready, ready, 'AVANTI'); }
@@ -1282,6 +1344,13 @@ function recStop(){ if (!REC || !REC.on) return; const st = S.layer[REC.k];
   REC.on = false; try { if (REC.rec.state === 'recording') REC.rec.stop(); } catch (e) {}
   st.frac = Math.max(st.frac, 0.04); buildIcon.frac(st.frac); buildIcon.rot(st.recAng, false); drawScope($('scope'), null, null); REC = null; recUI();
   setTimeout(() => SFX.play(st.frac >= 1 ? 'done' : 'stop'), 250); }
+/* cursore: il numero segue il dito, la pulizia si ricalcola quando lo stacchi */
+let nrBusy = false;
+function nrLabel(v){ $('nrv').textContent = v <= 0 ? 'lasciato tutto' : (v < 0.25 ? 'tolto poco' : (v < 0.6 ? 'tolto in parte' : 'tolto molto')); }
+$('nr').addEventListener('input', () => nrLabel($('nr').value/100));
+$('nr').addEventListener('change', () => { const k = flowLayer(), v = $('nr').value/100; if (cur !== 'rec' || !S.layer[k].buf) return;
+  nrBusy = true; $('nrrow').classList.add('busy'); $('nrv').textContent = 'pulisco…';
+  setTimeout(() => { try { engDenoise(k, v); } catch (e) {} nrBusy = false; $('nrrow').classList.remove('busy'); nrLabel(v); }, 30); });
 function recAbort(){ if (REC && REC.on){ REC.on = false; try { REC.rec.stop(); } catch (e) {} } REC = null; }
 kRec.addEventListener('click', () => { if (dis(kRec) || cur !== 'rec') return; if (REC && REC.on) recStop(); else if (micBlocked) openPicker(); else recStart(); });
 /* in alternativa al microfono: un file audio dal telefono */
@@ -1449,11 +1518,13 @@ async function sendImpression(){
     clearTimeout(to); if (!r.ok) throw new Error('il server ha risposto ' + r.status);
     const j = await r.json(); SFX.play('done');
     msg.textContent = 'Ora suona sulla mappa dell\'androne, ' + (impressionMeta().geo ? 'nel punto in cui l\'hai registrata' : 'vicino all\'androne (la posizione non è arrivata)') + ', insieme a quelle degli altri.';
-    lastId = j.id; num.textContent = 'impressione n. ' + j.id + ' · ' + (S.post || '');
+    lastId = j.id; num.textContent = 'impressione n. ' + j.id + ' · ' + (S.post || ''); mapLink();
   } catch (e) { SFX.play('error'); msg.textContent = 'Non sono riuscito a mandarla alla mappa (' + (e.name === 'AbortError' ? 'tempo scaduto' : e.message) + ').'; num.textContent = ''; retry.hidden = false; }
   sending = false;
 }
-function goFine(){ show('fine'); keys(false, false, false); lastWav = null; lastBytes = null; lastId = null;
+/* collegamento alla mappa: con il numero, la mappa si apre già sulla propria impressione */
+function mapLink(){ const a = $('fmap'), u = new URL('mappa.html', location.href); u.search = ''; if (lastId) u.hash = 'n=' + lastId; a.href = u.href; }
+function goFine(){ show('fine'); keys(false, false, false); lastWav = null; lastBytes = null; lastId = null; mapLink();
   const ft = makeTrack($('ftrack'), () => S.layer); ft.render(0, null, false, Object.assign({}, MIXON));
   onFrame = null; sendImpression(); }
 $('fretry').addEventListener('click', () => sendImpression());
