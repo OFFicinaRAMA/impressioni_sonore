@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:ital,wght@1,300&family=Inter:wght@400;600&family=Jersey+25&family=IBM+Plex+Mono:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow+Semi+Condensed:ital,wght@1,300&family=Inter:wght@400;600&family=Inter+Tight:wght@900&family=Jersey+25&family=IBM+Plex+Mono:ital@1&display=swap">
 <style>
 /* Iosevka dalla cartella fonts/ della repository; fuori dalla repository ripiega su IBM Plex Mono corsivo */
 @font-face{font-family:"Iosevka";src:url("fonts/iosevka-italic-400.woff2") format("woff2");font-style:italic;font-weight:400;font-display:swap}
@@ -20,6 +20,7 @@
   --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'Iosevka','IBM Plex Mono',ui-monospace,Menlo,monospace;
   --pixel:'Jersey 25','Courier New',monospace;
+  --title:'Inter Tight','Inter',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--ink)}
@@ -108,6 +109,11 @@ body{overflow-wrap:break-word}
 .recrow{display:flex;align-items:center;gap:10px;flex:none;font-size:12.5px}
 /* schermata REC: consegna più grande, oscilloscopio in una fascia lunga, figura che si riempie in un riquadro grande in basso */
 .q.big{font-size:21px;line-height:1.38;margin:10px 0 14px}
+/* consegna dei sample: blocco giustificato a filo dei riquadri sotto (continuità dei margini).
+   Lo spazio si distribuisce tra le lettere; dove il browser non lo supporta (Safari) ci pensa fitJustify() */
+#rprompt{text-align:justify;text-align-last:left;text-justify:inter-character;hyphens:auto;-webkit-hyphens:auto}
+#rprompt.jfit{text-align:left;hyphens:manual;-webkit-hyphens:manual}
+#rprompt.jfit .ln{display:block;width:max-content;white-space:nowrap}
 
 .scopebox canvas{width:100%;height:100%;display:block}
 /* Tre zone sempre distinte: in alto l'indicazione, al centro le informazioni (oscilloscopio, tempo, figura) raccolte
@@ -198,6 +204,10 @@ dialog.conf .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 dialog.conf .pkey{width:100%}
 @media (prefers-reduced-motion:reduce){.blink,.q.loading{animation:none}.hint{animation:none;box-shadow:inset 0 0 0 4px var(--pri)}
   .pad.hint{animation:none;box-shadow:0 0 0 4px var(--pri)} .finger svg,.finger i{animation:none;left:50%;top:50%}}
+
+/* Titoli display (tutorial e schermata finale): Inter Tight Black, spaziatura originale del carattere */
+#tut .tcopy h1,#fine h1{font-family:var(--title);font-weight:900;letter-spacing:normal;line-height:1}
+#tut .tcopy h1{font-size:36px} #fine h1{font-size:42px}
 </style>
 </head>
 <body>
@@ -1233,13 +1243,38 @@ $('trans').addEventListener('click', () => { SFX.play('blip'); goRec(); });
 /* REC avvia, REC di nuovo ferma. La figura si disegna mentre registri: completa = 8 secondi.
    Se fermi prima, la figura resta incompleta e il suono dura quanto hai registrato. */
 let REC = null, buildIcon = null, padStopT = 0;
+/* Giustificazione per lettere dove manca text-justify:inter-character (Safari/iOS):
+   divide il testo nelle righe che il browser ha già composto e allarga la spaziatura di ciascuna
+   (tranne l'ultima) fino al bordo del blocco, così il corsivo resta a filo dei riquadri. */
+const JUSTIFY_NATIVE = !!(window.CSS && CSS.supports && CSS.supports('text-justify', 'inter-character'));
+function fitJustify(el){
+  if (!el || JUSTIFY_NATIVE) return;
+  const t = el.textContent.replace(/\s+/g, ' ').trim(); el.dataset.t = t;
+  el.classList.add('jfit'); el.textContent = '';
+  const ws = t.split(' ').map((w) => { const s = document.createElement('span'); s.textContent = w; return s; });
+  ws.forEach((s, i) => { if (i) el.append(' '); el.append(s); });
+  if (!el.clientWidth) return;
+  const lines = []; let top = null;
+  ws.forEach((s) => { if (s.offsetTop !== top){ lines.push([]); top = s.offsetTop; } lines[lines.length - 1].push(s.textContent); });
+  const W = el.clientWidth, em = parseFloat(getComputedStyle(el).fontSize) || 16; el.textContent = '';
+  lines.forEach((ln, i) => {
+    const d = document.createElement('span'); d.className = 'ln'; d.textContent = ln.join(' '); el.append(d);
+    if (i === lines.length - 1) return;
+    const n = d.textContent.length, gap = W - d.getBoundingClientRect().width;
+    if (n > 1 && gap > 0) d.style.letterSpacing = Math.min(gap / (n - 1), em * 0.25) + 'px';
+  });
+}
+function refitPrompt(){ const el = $('rprompt'); if (el && el.dataset.t && !JUSTIFY_NATIVE){ el.textContent = el.dataset.t; fitJustify(el); } }
+addEventListener('resize', refitPrompt);
+if (document.fonts){ if (document.fonts.ready) document.fonts.ready.then(refitPrompt); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitPrompt); }
+
 function layerHead(pre){ const k = flowLayer(), l = L[k];
   makeIcon($(pre + 'ico'), k, l.c, 4).segs(() => true); $(pre + 'name').textContent = l.name;
   $(pre + 'cnt').innerHTML = '<span class="sr">Strato ' + l.n + ' di 3</span>' + seg7(l.n + '/3', 15);
   $(pre + 'post').innerHTML = postChip(); }
 function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec'); layerHead('r');
   if (!S.ask) S.ask = {}; if (!S.ask[k]) S.ask[k] = l.prompt2 && S.post === 'cuscino' && Math.random() < 0.5 ? l.prompt2 : l.prompt;
-  $('rprompt').textContent = S.ask[k];
+  $('rprompt').textContent = S.ask[k]; fitJustify($('rprompt'));
   buildIcon = makeIcon($('build'), k, l.c, 4, true); buildIcon.frac(st.frac); buildIcon.rot(st.recAng || 0, false); say('');
   drawScope($('scope'), null, null); recUI();
 }
