@@ -11,6 +11,13 @@ Il sito dei telefoni (`index.html`) e la mappa dell'androne (`mappa.html`) sono 
 
 Non serve più aggiungere `?server=` agli indirizzi. Resta possibile per le prove (`?server=https://altro-indirizzo`): ha la precedenza sul server fisso e il telefono lo ricorda, quindi dopo una prova riapri il link con l'indirizzo giusto.
 
+## Sulla mappa
+
+- **Collegare:** tieni premuta un'impressione e trascina il dito verso un'altra. Compare un filo tratteggiato. Massimo 3 impressioni: collegandone una quarta si scioglie il collegamento più vecchio (quello che non tocca l'impressione da cui parte il filo) e un avviso dice quale è uscita.
+- **Ascoltare il flusso:** PLAY/STOP nel riquadro in basso a destra. Le impressioni collegate partono insieme e girano in loop; i collegamenti restano anche a flusso fermo. Un cursore per ciascuna regola il volume, anche mentre suonano.
+- **Limiter:** tutto l'audio della mappa passa da compressore, limitatore e clip morbido con tetto a −1 dBFS (provato: tre sinusoidi a piena scala insieme escono a −1,8 dBFS).
+- **Cancellare:** tocca un'impressione, poi ⋯ > Cancella impressione, e scrivi il PIN. Il PIN è la variabile `CANCELLA_PIN` del container `impressioni` (in Portainer, nelle Environment variables dello stack). Senza PIN impostato la cancellazione è disattivata. Le impressioni cancellate finiscono in `dati/cancellate/` e `dati/cancellate.json`, recuperabili a mano; i loro numeri non vengono riusati.
+
 ## Il server
 
 Stack Portainer `impressioni`, due container:

@@ -70,7 +70,69 @@ body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased
 .here{font:600 13px var(--sans);background:var(--lcd);border:2px solid var(--ink);padding:3px 8px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
 @keyframes ring{from{transform:scale(.4)}to{transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.mk.new::after{animation:none}}
-@media (max-width:900px){.title{width:220px}.title h1{font-size:40px}.count{width:220px}.panel{width:300px}}
+/* pannello: lascia spazio al mixer in basso */
+.panel{max-height:calc(100% - 48px - var(--mixh,180px) - 14px);overflow:auto}
+.panel .fig{height:min(300px,28vh);width:auto;aspect-ratio:382/389;align-self:center}
+.pmore{flex:none;width:34px;height:34px;border:2px solid var(--ink);background:var(--lcd);font:700 18px/1 var(--sans);cursor:pointer;margin-left:10px;padding:0}
+.pmenu{position:absolute;right:14px;top:58px;background:var(--lcd);border:2px solid var(--ink);z-index:3;display:flex;flex-direction:column}
+.pmenu[hidden]{display:none}
+.pmenu button{background:none;border:0;padding:11px 16px;text-align:left;font:600 13px var(--sans);cursor:pointer;color:var(--ink)}
+.pmenu button+button{border-top:1px solid var(--ghost)}
+.pmenu .danger{color:#B3261E}
+/* fili tra le impressioni collegate */
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires .halo{stroke:var(--lcd);stroke-width:7;fill:none;stroke-linecap:round}
+.wires .w{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-dasharray:7 6;stroke-linecap:round}
+.wires .tmp{stroke:var(--pri)}
+.wires.play .w:not(.tmp){animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+.mk.inflow .lab{background:var(--pri)}
+.mk.target{outline:3px solid var(--pri);outline-offset:4px}
+.mk{touch-action:none}
+/* mixer del flusso: play globale, volumi, scollega */
+.mixer{right:24px;bottom:24px;width:340px;display:flex;flex-direction:column}
+.mtop{display:flex;align-items:stretch;border-bottom:2px solid var(--ink)}
+.gkey{flex:none;width:118px;border:0;border-right:2px solid var(--ink);background:var(--lcd);color:var(--ink);font:400 30px/1 var(--pixel);display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;padding:12px 8px}
+.gkey svg{display:block;fill:currentColor}
+.gkey[aria-pressed="true"]{background:var(--pri)}
+.gkey:disabled{color:#bdbdb6;cursor:default}
+.gkey:focus-visible,.tl:focus-visible,.pmore:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.mtxt{padding:9px 12px;font-size:12.5px;line-height:1.35;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mtxt b{font-family:var(--pixel);font-weight:400;font-size:26px;line-height:.95}
+.mrow{display:grid;grid-template-columns:72px minmax(0,1fr) 34px;align-items:center;gap:10px;padding:4px 12px;border-bottom:1px solid var(--ghost);font-size:13px}
+.mrow .who{display:flex;align-items:center;gap:6px;font-weight:600;background:none;border:0;padding:0;font:600 13px var(--sans);color:var(--ink);cursor:pointer}
+.mrow output{font:12px var(--mono);text-align:right}
+.vol{width:100%;min-width:0;-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0}
+.vol::-webkit-slider-runnable-track{height:4px;background:var(--ink)}
+.vol::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;background:var(--pri);border:2px solid var(--ink);border-radius:0}
+.vol::-moz-range-track{height:4px;background:var(--ink)}
+.vol::-moz-range-thumb{width:16px;height:16px;background:var(--pri);border:2px solid var(--ink);border-radius:0}
+.vol:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.mfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 12px;font-size:12px;color:var(--ink2)}
+.tl{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
+.tl:disabled{color:var(--ghost);text-decoration:none;cursor:default}
+/* cancellazione */
+.dlg{border:2px solid var(--ink);background:var(--lcd);padding:18px 20px;max-width:340px;color:var(--ink);font-family:var(--sans)}
+.dlg::backdrop{background:rgba(17,17,17,.45)}
+.dlg h2{font-family:var(--pixel);font-weight:400;font-size:32px;line-height:.95;margin:0 0 8px}
+.dlg p{font-size:13.5px;line-height:1.4;margin:0 0 12px}
+.dlg label{font-size:12.5px;display:block;margin-bottom:4px}
+.dlg input{width:100%;border:2px solid var(--ink);background:#fff;font:16px var(--mono);padding:8px}
+.dlg .err{color:#B3261E;font-weight:600;min-height:1.3em;margin:6px 0 0}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+.dlg .row button{border:2px solid var(--ink);background:var(--lcd);padding:9px 14px;font:600 13px var(--sans);cursor:pointer;color:var(--ink)}
+.dlg .row .danger{background:var(--pri)}
+@media (prefers-reduced-motion:reduce){.wires.play .w{animation:none}}
+@media (max-width:900px){.title{width:220px}.title h1{font-size:40px}.count{width:220px}.panel{width:300px}.mixer{width:300px}}
+/* telefono (link dalla schermata finale): titolo ridotto, contatore nascosto, pannello e mixer a tutta larghezza */
+@media (max-width:620px){
+  .title{left:12px;top:12px;min-width:0;width:auto;padding:8px 10px 9px}.title h1{font-size:26px;margin-top:6px}.title>div{display:none}
+  .count{display:none}
+  .mixer{left:12px;right:12px;bottom:12px;width:auto}
+  .panel{left:12px;right:12px;top:auto;bottom:calc(12px + var(--mixh,150px) + 10px);width:auto;max-height:calc(100% - 120px - var(--mixh,150px))}
+  .panel .fig{height:min(200px,22vh)}
+  .toast{top:auto;bottom:calc(var(--mixh,150px) + 30px);white-space:normal;width:max-content;max-width:calc(100% - 40px);text-align:center}
+}
 </style>
 </head>
 <body>
@@ -92,12 +154,27 @@ body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased
   <div class="box empty" id="empty" hidden></div>
 
   <aside class="box panel" id="panel" hidden aria-live="polite">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h2 id="ptitle"></h2><div class="meta" id="pmeta"></div></div><span id="pshape"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h2 id="ptitle"></h2><div class="meta" id="pmeta"></div></div><div style="display:flex;align-items:flex-start"><span id="pshape"></span><button type="button" class="pmore" id="pmore" aria-label="Altre azioni" aria-haspopup="menu" aria-expanded="false">⋯</button></div></div>
+    <div class="pmenu" id="pmenu" role="menu" hidden><button type="button" role="menuitem" id="mlink">Togli dal flusso</button><button type="button" role="menuitem" class="danger" id="mdel">Cancella impressione…</button></div>
     <button type="button" class="fig" id="pfig" aria-label="Ascolta l'impressione"></button>
     <div class="bar" aria-hidden="true"><div id="pbar"></div></div>
     <div class="rows" id="prows"></div>
-    <p class="hint">Tocca la figura per ascoltarla di nuovo. Tocca la mappa per chiudere.</p>
+    <p class="hint">Tocca la figura per ascoltarla di nuovo. Tieni premuta un'impressione e trascina il dito verso un'altra per collegarle. Tocca la mappa per chiudere.</p>
   </aside>
+  <section class="box mixer" id="mixer" aria-label="Flusso: impressioni collegate">
+    <div class="mtop"><button type="button" class="gkey" id="gplay" aria-pressed="false" disabled></button>
+      <div class="mtxt"><b id="mtitle">Flusso</b><span id="msub" aria-live="polite"></span></div></div>
+    <div id="mrows"></div>
+    <div class="mfoot"><span>massimo 3 · limiter attivo</span><button type="button" class="tl" id="munlink" disabled>scollega tutto</button></div>
+  </section>
+  <dialog class="dlg" id="delD" aria-labelledby="delT">
+    <h2 id="delT"></h2>
+    <p>Sparisce dalla mappa per tutti. Sul server resta in un cestino, recuperabile a mano.</p>
+    <label for="delPin">PIN di cancellazione</label>
+    <input id="delPin" type="password" inputmode="numeric" autocomplete="off">
+    <p class="err" id="delErr" role="alert"></p>
+    <div class="row"><button type="button" id="delNo">Annulla</button><button type="button" class="danger" id="delSi">Cancella</button></div>
+  </dialog>
 </div>
 
 <script src="lib/maplibre-gl.js"></script>
@@ -179,41 +256,190 @@ function where(it, i){ let p;
 const items = [], markers = {}; let lastId = 0, open = null, first = true;
 function addItem(it, isNew){ items.push(it);
   const [lat, lon] = where(it, items.length), p = pin(markerHTML(it, isNew), lat, lon);
-  p.el.setAttribute('role', 'button'); p.el.tabIndex = 0; p.el.setAttribute('aria-label', 'Impressione n. ' + it.id + ', ' + (it.post || ''));
-  const go = (e) => { e.stopPropagation(); openItem(it); };
-  p.el.addEventListener('click', go); p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
-  markers[it.id] = p.el; pos[it.id] = [lon, lat]; }
+  p.el.setAttribute('role', 'button'); p.el.tabIndex = 0; p.el.dataset.id = it.id; p.el.setAttribute('aria-label', 'Impressione n. ' + it.id + ', ' + (it.post || ''));
+  p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItem(it); } });
+  wireDrag(p.el, it);
+  markers[it.id] = { el: p.el, m: p.m }; pos[it.id] = [lon, lat]; markFlow(); }
+function removeItem(id){ const i = items.findIndex((x) => x.id === id); if (i < 0) return; items.splice(i, 1);
+  if (markers[id]) markers[id].m.remove(); delete markers[id]; delete pos[id]; delete BUF[id];
+  if (open && open.id === id) closeItem();
+  if (links.some((l) => l.includes(id))){ links = links.filter((l) => !l.includes(id)); syncFlow(); } }
 /* mappa.html#n=12 (dal telefono, a fine percorso): centra e apre quell'impressione appena arriva */
-const pos = {}; let want = (() => { const m = /n=(\d+)/.exec(location.hash || ''); return m ? Number(m[1]) : 0; })();
+const pos = {}; let want = (() => { const r = /n=(\d+)/.exec(location.hash || ''); return r ? Number(r[1]) : 0; })();
 function goWanted(){ if (!want) return; const it = items.find((x) => x.id === want); if (!it) return; want = 0;
   map.jumpTo({ center: pos[it.id], zoom: Math.max(map.getZoom(), 17) }); openItem(it); }
 function counts(){ $('cnt').innerHTML = '<span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">' + items.length + '</span>' + seg7(String(items.length).padStart(2, ' '), 64);
   $('nq').textContent = items.filter((x) => x.post !== 'cono').length; $('nc').textContent = items.filter((x) => x.post === 'cono').length; }
+const byId = (id) => items.find((x) => x.id === id);
+const two = (id) => String(id).padStart(2, '0');
 
-/* ---------- pannello e ascolto ---------- */
-const audio = new Audio(); audio.preload = 'auto';
-audio.addEventListener('timeupdate', () => { $('pbar').style.width = (audio.duration ? audio.currentTime/audio.duration*100 : 0) + '%'; });
-audio.addEventListener('ended', () => { $('pbar').style.width = '0'; });
+/* ---------- audio: tutto passa dal master con limiter ----------
+   somma → compressore leggero (−18 dB, 3:1) → limitatore (−6 dB, 20:1, attacco 1 ms) → clip morbido con tetto a −1 dBFS.
+   Il clip morbido è la rete di sicurezza: anche tre impressioni forti insieme non superano il tetto e non saturano l'impianto. */
+let AC = null, BUS = null;
+function ac(){ if (AC) return AC; AC = new (window.AudioContext || window.webkitAudioContext)(); BUS = masterChain(AC); return AC; }
+function masterChain(AC){
+  const BUS = AC.createGain(); BUS.gain.value = 0.8;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 6; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+  const clip = AC.createWaveShaper(), n = 2048, curve = new Float32Array(n), ceil = Math.pow(10, -1/20);
+  for (let i = 0; i < n; i++){ const x = i/(n - 1)*2 - 1; curve[i] = ceil*Math.tanh(x*1.2)/Math.tanh(1.2); } clip.curve = curve; clip.oversample = '2x';
+  BUS.connect(comp); comp.connect(lim); lim.connect(clip); clip.connect(AC.destination);
+  return BUS; }
+window.__mappa = { masterChain, get links(){ return links; }, connect, flowIds, get FLOW(){ return FLOW; } };
+const BUF = {};
+function loadBuf(id){ if (BUF[id]) return BUF[id]; const it = byId(id); if (!it) return Promise.reject(new Error('non trovata'));
+  BUF[id] = fetch(SERVER + '/' + it.audio, { cache: 'force-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((ab) => new Promise((ok, ko) => { const p = ac().decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); }));
+  BUF[id].catch(() => { delete BUF[id]; }); return BUF[id]; }
+
+/* ascolto della singola impressione dal pannello */
+let SOLO = null;
+function stopSolo(){ if (!SOLO) return; try { SOLO.s.stop(); } catch (e) {} SOLO = null; $('pbar').style.width = '0'; }
+async function playSolo(it){ stopSolo(); if (FLOW.on) return; const c = ac(); try { await c.resume(); } catch (e) {}
+  let b; try { b = await loadBuf(it.id); } catch (e) { toast('Non riesco a caricare il suono n. ' + it.id); return; }
+  if (!open || open.id !== it.id || FLOW.on) return;
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1; s.connect(g); g.connect(BUS); s.start();
+  const me = { s, t0: c.currentTime, dur: b.duration }; SOLO = me; s.onended = () => { if (SOLO === me){ SOLO = null; $('pbar').style.width = '0'; } }; }
+(function bar(){ if (SOLO && AC) $('pbar').style.width = Math.min(100, (AC.currentTime - SOLO.t0)/SOLO.dur*100) + '%'; requestAnimationFrame(bar); })();
+
+/* ---------- pannello ---------- */
 function openItem(it){
-  if (open && markers[open.id]) markers[open.id].querySelector('.mk').classList.remove('sel');
-  open = it; const el = markers[it.id]; if (el) el.querySelector('.mk').classList.add('sel');
+  if (open && markers[open.id]) markers[open.id].el.querySelector('.mk').classList.remove('sel');
+  open = it; const mk = markers[it.id]; if (mk) mk.el.querySelector('.mk').classList.add('sel');
   const t = new Date(it.ora), hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-  $('ptitle').textContent = 'n. ' + String(it.id).padStart(2, '0');
+  $('ptitle').textContent = 'n. ' + two(it.id);
   $('pmeta').textContent = hh + ' · ' + (it.post === 'cono' ? 'cono · corno' : 'cuscino · pianoforte') + (it.geo ? '' : ' · posizione mancante');
   $('pshape').innerHTML = it.post === 'cono' ? '<svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><polygon points="1,12 33,1 33,23" fill="#E0532C"/></svg>' : '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" fill="#E0532C"/></svg>';
   $('pfig').innerHTML = figureSVG(it);
   $('prows').innerHTML = KEYS.filter((k) => it.layers && it.layers[k]).map((k) => { const ly = it.layers[k];
     return '<div class="' + (ly.on ? '' : 'off') + '"><i style="background:' + COL[k] + '"></i><span>' + NAME[k] + (ly.frac < 1 ? ' · incompleta' : '') + (ly.on ? '' : ' · spenta') + '</span></div>'; }).join('');
-  $('panel').hidden = false; play();
-}
-function play(){ if (!open) return; audio.src = SERVER + '/' + open.audio; audio.currentTime = 0; audio.play().catch(() => {}); }
-function closeItem(){ audio.pause(); if (open && markers[open.id]) markers[open.id].querySelector('.mk').classList.remove('sel'); open = null; $('panel').hidden = true; }
-$('pfig').addEventListener('click', () => { if (audio.paused) play(); else audio.pause(); });
+  menu(false); $('panel').hidden = false; if (!FLOW.on) playSolo(it); }
+function closeItem(){ stopSolo(); if (open && markers[open.id]) markers[open.id].el.querySelector('.mk').classList.remove('sel'); open = null; menu(false); $('panel').hidden = true; }
+$('pfig').addEventListener('click', () => { if (!open) return; if (SOLO) stopSolo(); else if (FLOW.on) toast('Il flusso sta suonando: fermalo per ascoltare la singola impressione'); else playSolo(open); });
 map.on('click', closeItem);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeItem(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (!$('pmenu').hidden) menu(false); else closeItem(); } });
+
+/* menu ⋯ : togli dal flusso, cancella */
+function menu(on){ $('pmenu').hidden = !on; $('pmore').setAttribute('aria-expanded', String(on));
+  if (on && open){ const inF = flowIds().includes(open.id); $('mlink').hidden = !inF; } }
+$('pmore').addEventListener('click', (e) => { e.stopPropagation(); menu($('pmenu').hidden); if (!$('pmenu').hidden) ($('mlink').hidden ? $('mdel') : $('mlink')).focus(); });
+$('mlink').addEventListener('click', () => { if (!open) return; const id = open.id; links = links.filter((l) => !l.includes(id)); syncFlow(); menu(false); toast('n. ' + two(id) + ' tolta dal flusso'); });
+let PIN = ''; try { PIN = sessionStorage.getItem('impressione-pin') || ''; } catch (e) {}
+$('mdel').addEventListener('click', () => { if (!open) return; menu(false); const d = $('delD'); d.dataset.id = open.id;
+  $('delT').textContent = 'Cancellare la n. ' + two(open.id) + '?'; $('delErr').textContent = ''; $('delPin').value = PIN;
+  if (!CAN_DEL) $('delErr').textContent = 'Sul server la cancellazione non è attiva (manca CANCELLA_PIN).';
+  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } $('delPin').focus(); });
+$('delNo').addEventListener('click', () => $('delD').close());
+$('delPin').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); $('delSi').click(); } });
+$('delSi').addEventListener('click', async () => { const d = $('delD'), id = Number(d.dataset.id), pinv = $('delPin').value.trim(), b = $('delSi');
+  if (!pinv){ $('delErr').textContent = 'Scrivi il PIN.'; return; } b.disabled = true; $('delErr').textContent = '';
+  try { const r = await fetch(SERVER + '/api/impressioni/' + id, { method: 'DELETE', headers: { 'X-Pin': pinv } }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.errore || ('errore ' + r.status));
+    PIN = pinv; try { sessionStorage.setItem('impressione-pin', pinv); } catch (e) {}
+    d.close(); removeItem(id); counts(); toast('Impressione n. ' + two(id) + ' cancellata'); }
+  catch (e) { $('delErr').textContent = e.message === 'Failed to fetch' ? 'Server non raggiungibile.' : e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.'; }
+  b.disabled = false; });
+
+/* ---------- flusso: fino a 3 impressioni collegate da fili ----------
+   I collegamenti sono coppie, in ordine di creazione; il flusso è l'insieme delle impressioni che toccano.
+   Collegando una quarta, si scioglie il collegamento più vecchio che non tocca l'impressione da cui parte il filo. */
+const MAXF = 3;
+let links = [];
+const VOL = {};
+const FLOW = { on: false, t0: 0, src: {} };
+function flowIds(){ const s = []; links.forEach(([a, b]) => { if (!s.includes(a)) s.push(a); if (!s.includes(b)) s.push(b); }); return s; }
+function connect(x, y){ if (x === y) return; const g = flowIds();
+  if (g.includes(x) && g.includes(y)){ toast('n. ' + two(x) + ' e n. ' + two(y) + ' sono già nel flusso'); return; }
+  if (!g.length) links = [[x, y]];
+  else if (!g.includes(x) && !g.includes(y)){ links = [[x, y]]; toast('Nuovo flusso: il precedente è stato sciolto'); }
+  else { const inn = g.includes(x) ? x : y, out = inn === x ? y : x;
+    let gone = [];
+    if (g.length >= MAXF){ let i = links.findIndex((l) => !l.includes(inn)); if (i < 0) i = 0; links.splice(i, 1); }
+    links.push([inn, out]);
+    if (g.length >= MAXF){ const now = flowIds(); gone = g.filter((id) => !now.includes(id));
+      toast('Si possono collegare al massimo 3 registrazioni: il primo collegamento si è sciolto' + (gone.length ? ' e la n. ' + gone.map(two).join(', ') + ' è uscita dal flusso' : '')); } }
+  if (!(x in VOL)) VOL[x] = 80; if (!(y in VOL)) VOL[y] = 80;
+  flowIds().forEach((id) => loadBuf(id).catch(() => {}));
+  syncFlow(); }
+function syncFlow(){ const ids = flowIds();
+  if (FLOW.on){ Object.keys(FLOW.src).map(Number).filter((id) => !ids.includes(id)).forEach(stopVoice); ids.forEach(startVoice); if (!ids.length) flowStop(); }
+  markFlow(); drawWires(); mixerUI(); }
+function markFlow(){ const ids = flowIds(); for (const id in markers) markers[id].el.querySelector('.mk').classList.toggle('inflow', ids.includes(Number(id))); }
+
+/* riproduzione: tutte partono insieme e girano in loop; chi si aggiunge entra a tempo */
+async function startVoice(id){ if (FLOW.src[id]) return; FLOW.src[id] = { pending: true };
+  let b; try { b = await loadBuf(id); } catch (e) { delete FLOW.src[id]; toast('Non riesco a caricare il suono n. ' + id); return; }
+  if (!FLOW.on || !flowIds().includes(id) || !FLOW.src[id] || !FLOW.src[id].pending) return;
+  const c = ac(), s = c.createBufferSource(), g = c.createGain(), now = c.currentTime; s.buffer = b; s.loop = true;
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(lv(id), now + 0.4); s.connect(g); g.connect(BUS);
+  const off = Math.max(0, now - FLOW.t0) % b.duration; s.start(now, off); FLOW.src[id] = { s, g }; }
+function stopVoice(id){ const v = FLOW.src[id]; delete FLOW.src[id]; if (!v || !v.s || !AC) return; const t = AC.currentTime;
+  v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.3); try { v.s.stop(t + 0.35); } catch (e) {} }
+const lv = (id) => { const v = (VOL[id] == null ? 80 : VOL[id])/100; return v*v; };   /* curva quadratica: più naturale all'orecchio */
+async function flowPlay(){ const ids = flowIds(); if (!ids.length) return; stopSolo(); const c = ac(); try { await c.resume(); } catch (e) {}
+  FLOW.on = true; FLOW.t0 = c.currentTime + 0.05; mixerUI(); drawWires(); $('msub').textContent = 'preparo i suoni…';
+  await Promise.all(ids.map((id) => loadBuf(id).catch(() => null))); if (!FLOW.on) return;
+  FLOW.t0 = c.currentTime + 0.05; ids.forEach(startVoice); mixerUI(); }
+function flowStop(){ Object.keys(FLOW.src).map(Number).forEach(stopVoice); FLOW.on = false; mixerUI(); drawWires(); }
+$('gplay').addEventListener('click', () => { if (FLOW.on) flowStop(); else flowPlay(); });
+$('munlink').addEventListener('click', () => { links = []; syncFlow(); toast('Flusso sciolto'); });
+
+const SHAPE = (it, s) => it && it.post === 'cono' ? '<svg width="' + (s*1.4) + '" height="' + s + '" viewBox="0 0 19 14" aria-hidden="true"><polygon points="0,7 19,0 19,14" fill="#111"/></svg>' : '<svg width="' + s + '" height="' + s + '" viewBox="0 0 14 14" aria-hidden="true"><rect x="0" y="0" width="14" height="14" fill="#111"/></svg>';
+const ICON = { play: '<svg width="20" height="22" viewBox="0 0 10 11" aria-hidden="true"><path d="M0 0h2v1h2v1h2v1h2v1h2v3h-2v1h-2v1h-2v1h-2v1h-2z"/></svg>', stop: '<svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10"/></svg>' };
+function mixerUI(){ const ids = flowIds(), gp = $('gplay');
+  gp.disabled = !ids.length; gp.setAttribute('aria-pressed', String(FLOW.on));
+  gp.innerHTML = (FLOW.on ? ICON.stop + 'STOP' : ICON.play + 'PLAY'); gp.setAttribute('aria-label', FLOW.on ? 'Ferma il flusso' : 'Suona il flusso');
+  $('mtitle').textContent = ids.length ? 'Flusso · ' + ids.length + '/3' : 'Flusso';
+  $('msub').textContent = !ids.length ? 'Tieni premuta un\'impressione e trascina il dito verso un\'altra per collegarle.'
+    : (FLOW.on ? 'suonano insieme, in loop · i cursori regolano i volumi' : 'collegate · premi PLAY per ascoltarle insieme');
+  $('munlink').disabled = !ids.length;
+  const rows = $('mrows'), have = [...rows.children].map((r) => Number(r.dataset.id));
+  if (have.join() !== ids.join()){ rows.innerHTML = ids.map((id) => { const it = byId(id), v = VOL[id] == null ? 80 : VOL[id];
+      return '<div class="mrow" data-id="' + id + '"><button type="button" class="who" data-open="' + id + '">' + SHAPE(it, 12) + 'n. ' + two(id) + '</button>' +
+        '<input class="vol" type="range" min="0" max="100" step="1" value="' + v + '" aria-label="Volume della n. ' + id + '"><output>' + v + '</output></div>'; }).join(''); }
+  document.documentElement.style.setProperty('--mixh', $('mixer').offsetHeight + 'px'); }
+$('mrows').addEventListener('input', (e) => { if (!e.target.classList.contains('vol')) return; const row = e.target.closest('.mrow'), id = Number(row.dataset.id), v = Number(e.target.value);
+  VOL[id] = v; row.querySelector('output').textContent = v; const s = FLOW.src[id]; if (s && s.g && AC) s.g.gain.setTargetAtTime(lv(id), AC.currentTime, 0.05); });
+$('mrows').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (!b) return; const it = byId(Number(b.dataset.open)); if (!it) return; map.easeTo({ center: pos[it.id] }); openItem(it); });
+
+/* fili: SVG sopra la mappa, ricalcolato quando la mappa si muove */
+const SVGNS = 'http://www.w3.org/2000/svg', wires = document.createElementNS(SVGNS, 'svg'); wires.setAttribute('class', 'wires'); wires.setAttribute('aria-hidden', 'true');
+map.getCanvasContainer().insertBefore(wires, map.getCanvas().nextSibling);
+let TMP = null;
+function drawWires(){ const P = (id) => map.project(pos[id]); let h = '';
+  const seg = (a, b, cls) => { const d = 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'L' + b.x.toFixed(1) + ' ' + b.y.toFixed(1); return '<path class="halo" d="' + d + '"/><path class="w' + (cls ? ' ' + cls : '') + '" d="' + d + '"/>'; };
+  links.forEach(([a, b]) => { if (pos[a] && pos[b]) h += seg(P(a), P(b)); });
+  if (TMP && pos[TMP.id]) h += seg(P(TMP.id), TMP.to, 'tmp');
+  wires.innerHTML = h; wires.classList.toggle('play', FLOW.on); }
+map.on('move', drawWires); map.on('resize', drawWires);
+
+/* trascinare da un'impressione all'altra: il filo segue il dito, rilasciando su un'altra si collegano.
+   Un tocco senza trascinare apre il pannello, come prima. */
+function wireDrag(el, it){
+  let st = null;
+  const stop = (e) => e.stopPropagation();
+  ['mousedown', 'touchstart', 'click', 'dblclick'].forEach((t) => el.addEventListener(t, stop));
+  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.stopPropagation(); e.preventDefault();
+    st = { x: e.clientX, y: e.clientY, drag: false, over: null }; try { el.setPointerCapture(e.pointerId); } catch (er) {} map.dragPan.disable(); });
+  el.addEventListener('pointermove', (e) => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.drag && Math.hypot(dx, dy) > 8) st.drag = true; if (!st.drag) return;
+    const r = map.getContainer().getBoundingClientRect(); TMP = { id: it.id, to: { x: e.clientX - r.left, y: e.clientY - r.top } };
+    const hit = targetAt(e.clientX, e.clientY, it.id); if (hit !== st.over){ if (st.over && markers[st.over]) markers[st.over].el.querySelector('.mk').classList.remove('target'); st.over = hit; if (hit) markers[hit].el.querySelector('.mk').classList.add('target'); }
+    drawWires(); });
+  const end = (e, cancel) => { if (!st) return; const s = st; st = null; map.dragPan.enable(); TMP = null;
+    if (s.over && markers[s.over]) markers[s.over].el.querySelector('.mk').classList.remove('target');
+    if (!cancel){ if (s.drag){ if (s.over) connect(it.id, s.over); } else openItem(it); }
+    drawWires(); };
+  el.addEventListener('pointerup', (e) => end(e, false)); el.addEventListener('pointercancel', (e) => end(e, true)); }
+function targetAt(x, y, self){ const r = 30; let best = null, bd = 1e9;
+  for (const id in markers){ if (Number(id) === self) continue; const b = markers[id].el.getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2, d = Math.hypot(cx - x, cy - y);
+    if (d < Math.max(r, b.width/2 + 8) && d < bd){ bd = d; best = Number(id); } }
+  return best; }
+mixerUI();
 
 /* ---------- arrivi dal server ---------- */
-let toastT = 0;
+let toastT = 0, CAN_DEL = false;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4000); }
 function status(ok, t){ $('status').classList.toggle('off', !ok); $('stxt').textContent = t; }
 async function poll(){
@@ -223,6 +449,8 @@ async function poll(){
     const r = await fetch(SERVER + '/api/impressioni?dopo=' + lastId, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
     const j = await r.json(), now = new Date(), hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     (j.impressioni || []).forEach((it) => { addItem(it, !first); lastId = Math.max(lastId, it.id); if (!first) toast('Nuova impressione n. ' + it.id + ' · ' + (it.post || '')); });
+    if (Array.isArray(j.ids)){ const keep = new Set(j.ids); items.filter((x) => !keep.has(x.id)).map((x) => x.id).forEach(removeItem); }
+    CAN_DEL = !!j.cancella;
     counts(); status(true, 'collegata al server · ' + hh); goWanted();
     $('empty').hidden = items.length > 0; if (!items.length) $('empty').innerHTML = '<b>In attesa</b>Le impressioni compariranno qui appena qualcuno tocca LASCIA sul telefono.';
     first = false;
