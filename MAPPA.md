@@ -1,50 +1,36 @@
 # Impressione sonora · mappa e server
 
-Il sito dei telefoni (`index.html`) e la mappa dell'androne (`mappa.html`) si parlano attraverso `server.js`, un piccolo server che gira sul tuo computer. Quando qualcuno tocca LASCIA, il telefono rende il mix (20 secondi, con gli effetti e le forme della traccia), lo manda al server con postura e posizione GPS, e la mappa sull'iPad lo mostra entro pochi secondi nel punto in cui è stato registrato.
+Il sito dei telefoni (`index.html`) e la mappa dell'androne (`mappa.html`) sono su GitHub Pages e si parlano attraverso `server.js`, che gira su un server Oracle Cloud (Always Free) dentro Portainer. Quando qualcuno tocca LASCIA, il telefono rende il mix (20 secondi, con gli effetti e le forme della traccia), lo manda al server con postura e posizione GPS, e la mappa sull'iPad lo mostra entro pochi secondi nel punto in cui è stato registrato.
 
-Le impressioni restano sul computer, nella cartella `dati/`: `dati/impressioni.json` (elenco e forme) e `dati/audio/<numero>.wav` (il suono). La cartella non va su GitHub.
+## Indirizzi
 
-## Cosa serve
+- telefoni (QR code): `https://officinarama.github.io/impressioni_sonore/`
+- mappa per l'iPad: `https://officinarama.github.io/impressioni_sonore/mappa.html` (in Safari, poi Condividi > Aggiungi a Home per averla a tutto schermo)
+- server: `https://158-180-231-253.sslip.io` (scritto in `SERVER_FISSO`, in cima alla sezione di invio di `index.html` e `mappa.html`)
 
-- Node.js 18 o successivo (https://nodejs.org). Il server non ha dipendenze: niente `npm install`.
-- `cloudflared` per dare al computer un indirizzo HTTPS. Su Mac: `brew install cloudflared`. Su Windows: `winget install Cloudflare.cloudflared`.
+Non serve più aggiungere `?server=` agli indirizzi. Resta possibile per le prove (`?server=https://altro-indirizzo`): ha la precedenza sul server fisso e il telefono lo ricorda, quindi dopo una prova riapri il link con l'indirizzo giusto.
 
-L'HTTPS è obbligatorio: senza, il telefono non concede il microfono e la posizione.
+## Il server
 
-## La sera dell'evento
+Stack Portainer `impressioni`, due container:
+- `impressioni`: `node:20-alpine`, scarica questa repository e avvia `server.js` (porta 8080 interna). A ogni riavvio del container aggiorna il codice con `git pull`.
+- `impressioni-https`: Caddy, certificato HTTPS automatico per `158-180-231-253.sslip.io` (porte 80 e 443 aperte su Oracle e su Ubuntu).
 
-1. Scarica la repository e apri un terminale nella cartella:
+Le impressioni restano nel volume Docker `impressioni_sito`, cartella `dati/`: `dati/impressioni.json` (elenco e forme) e `dati/audio/<numero>.wav` (il suono). La cartella non va su GitHub. Fai una copia dei dati fuori da Oracle dopo ogni giornata.
 
-   ```
-   node server.js
-   ```
+L'HTTPS è obbligatorio: senza, il telefono non concede il microfono e la posizione, e il browser blocca l'invio dalla pagina di GitHub.
 
-   Il server parte sulla porta 8080 e scrive quante impressioni ha già in archivio.
+## In alternativa: il server sul tuo computer
 
-2. In un secondo terminale:
-
-   ```
-   cloudflared tunnel --url http://localhost:8080
-   ```
-
-   Dopo qualche secondo compare un indirizzo del tipo `https://parole-a-caso.trycloudflare.com`. Cambia ogni volta che riavvii il tunnel.
-
-3. Con quell'indirizzo:
-   - telefoni: `https://parole-a-caso.trycloudflare.com/` (è il sito servito dal tuo computer, già collegato; mettilo nel QR code);
-   - iPad nell'androne: `https://parole-a-caso.trycloudflare.com/mappa.html` (in Safari, poi Condividi > Aggiungi a Home per averla a tutto schermo).
-
-In alternativa i telefoni possono usare il sito su GitHub Pages indicando il server una volta:
-`https://dekamoremusic-web.github.io/fotografia-sonora-wildcare/?server=https://parole-a-caso.trycloudflare.com`
-Il telefono ricorda il server; se il tunnel cambia indirizzo basta riaprire il link con il nuovo `?server=`. Vale lo stesso per `mappa.html?server=...`.
+`node server.js` (porta 8080) e in un secondo terminale `cloudflared tunnel --url http://localhost:8080`. Compare un indirizzo `https://parole-a-caso.trycloudflare.com` che cambia a ogni riavvio: va indicato una volta con `?server=` sul sito di GitHub Pages, oppure si apre direttamente (il sito servito dal computer usa il proprio indirizzo).
 
 ## Da sapere
 
-- Se il computer va in stop, il tunnel si interrompe: tienilo in carica e disattiva lo stop.
 - Se l'invio fallisce, il telefono mostra "riprova l'invio" e tiene il suono già pronto.
 - Senza GPS l'impressione viene disposta intorno all'androne e nel pannello compare "posizione mancante".
 - Le coordinate della SMS Rifredi in `mappa.html` (`CENTER`) vengono dal primo prototipo e vanno verificate sul posto.
 - La modalità dimostrazione non invia nulla.
-- Per ricominciare da zero, sposta o rinomina la cartella `dati/` a server spento.
+- Per ricominciare da zero, ferma lo stack e sposta o rinomina la cartella `dati/` nel volume.
 - Il fondo della mappa (OpenFreeMap) e MapLibre arrivano da internet: l'iPad deve essere collegato.
 
 ## Indirizzi del server

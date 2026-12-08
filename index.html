@@ -1401,9 +1401,17 @@ $('track').addEventListener('keydown', (e) => { if (!isPlaying() && e.key !== 'T
    lo codifica in WAV e lo manda al server della mappa insieme a postura, posizione e forma delle figure.
    Il server si indica una volta con ?server=https://indirizzo (resta salvato sul telefono);
    se la pagina è servita direttamente dal server, usa lo stesso indirizzo. */
+/* indirizzo fisso del server della mappa (Oracle Cloud, Portainer, Caddy con certificato HTTPS) */
+const SERVER_FISSO = 'https://158-180-231-253.sslip.io';
+/* ordine: ?server= nell'indirizzo (per prove, resta salvato) · stesso indirizzo se la pagina è servita dal server ·
+   server fisso · indirizzo salvato in precedenza */
 const SERVER = (() => { let q = null; try { q = new URLSearchParams(location.search).get('server'); } catch (e) {}
-  try { if (q){ localStorage.setItem('impressione-server', q); return q.replace(/\/+$/, ''); } const s = localStorage.getItem('impressione-server'); if (s) return s; } catch (e) { if (q) return q.replace(/\/+$/, ''); }
-  return /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? location.origin : ''; })();
+  const pulito = (u) => u.replace(/\/+$/, '');
+  if (q){ try { localStorage.setItem('impressione-server', q); } catch (e) {} return pulito(q); }
+  if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)) return location.origin;
+  if (SERVER_FISSO && !/__DOMINIO__/.test(SERVER_FISSO)) return pulito(SERVER_FISSO);
+  try { const s = localStorage.getItem('impressione-server'); if (s) return pulito(s); } catch (e) {}
+  return ''; })();
 const MIX_SEC = 20;
 async function renderImpression(){
   const keys3 = KEYS.filter((k) => MIXON[k] && ES[E2[k]].raw); if (!keys3.length) return null;

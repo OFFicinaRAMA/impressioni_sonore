@@ -109,9 +109,17 @@ const $ = (id) => document.getElementById(id);
 const CENTER = [43.7969, 11.2447];
 const POLL_MS = 4000;
 /* server: ?server=https://indirizzo una volta (resta salvato), oppure lo stesso indirizzo se la mappa è servita dal server */
+/* indirizzo fisso del server della mappa (Oracle Cloud, Portainer, Caddy con certificato HTTPS) */
+const SERVER_FISSO = 'https://158-180-231-253.sslip.io';
+/* ordine: ?server= nell'indirizzo (per prove, resta salvato) · stesso indirizzo se la pagina è servita dal server ·
+   server fisso · indirizzo salvato in precedenza */
 const SERVER = (() => { let q = null; try { q = new URLSearchParams(location.search).get('server'); } catch (e) {}
-  try { if (q){ localStorage.setItem('impressione-server', q); return q.replace(/\/+$/, ''); } const s = localStorage.getItem('impressione-server'); if (s) return s; } catch (e) { if (q) return q.replace(/\/+$/, ''); }
-  return /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname) ? location.origin : ''; })();
+  const pulito = (u) => u.replace(/\/+$/, '');
+  if (q){ try { localStorage.setItem('impressione-server', q); } catch (e) {} return pulito(q); }
+  if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)) return location.origin;
+  if (SERVER_FISSO && !/__DOMINIO__/.test(SERVER_FISSO)) return pulito(SERVER_FISSO);
+  try { const s = localStorage.getItem('impressione-server'); if (s) return pulito(s); } catch (e) {}
+  return ''; })();
 const COL = { tonica: '#BE08E2', segnale: '#0FAE0B', soundmark: '#E0532C' };
 const NAME = { tonica: 'Tonica', segnale: 'Segnale', soundmark: 'Soundmark' };
 const KEYS = ['tonica', 'segnale', 'soundmark'];
