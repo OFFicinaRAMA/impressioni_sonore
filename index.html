@@ -708,9 +708,12 @@ const PITCH = { 'tonica.B': [55, 110], 'segnale.A': [110, 220], 'segnale.B': [22
 function ensureProc(key, v){
   const st = ES[key], id = key + '.' + v; if (!st.raw || st.proc[v]) return;
   if (PITCH[id]) st.pitch[v] = dominantPitch(st.raw, PITCH[id][0], PITCH[id][1]);
-  if (id === 'impronta.A') st.extra = normalize(octaveUp(st.raw), -20);
-  if (id === 'impronta.B') st.shim = normalize(octaveUp(st.raw), -20);
-  const y = PROC[id](st.raw); st.proc[v] = y === st.raw ? st.raw : normalize(Float32Array.from(y), -20);
+  /* le versioni elaborate restano al livello della registrazione pulita (mai sopra −20 dBFS): prima venivano riportate
+     a −20 dBFS ciascuna, e così una registrazione debole tornava forte, soffio compreso */
+  const ref = Math.min(-20, 20*Math.log10(rms(st.raw) + 1e-9));
+  if (id === 'impronta.A') st.extra = normalize(octaveUp(st.raw), ref);
+  if (id === 'impronta.B') st.shim = normalize(octaveUp(st.raw), ref);
+  const y = PROC[id](st.raw); st.proc[v] = y === st.raw ? st.raw : normalize(Float32Array.from(y), ref);
 }
 function makeIR(rt, pre, cS, cE, seed, attack){
   const r = rng(seed), len = Math.floor((rt*1.1 + pre + (attack || 0))*SR), b = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: SR }), p0 = Math.floor(pre*SR);
@@ -755,9 +758,28 @@ function setSampleE(key, data, name, nr){
   let x = data; if (x.length > 20*SR) x = x.slice(0, 20*SR);
   const st = ES[key]; st.src = x; st.nr = nr || 0; st.name = name; cleanSample(key);
 }
+/* Livello delle registrazioni. Prima ogni registrazione veniva portata a −20 dBFS di media, qualunque fosse il suo livello:
+   su iPhone (microfono senza controllo automatico del guadagno, stanza tranquilla) significava alzare il soffio del
+   microfono di 35 dB e più, fino allo stesso volume di una registrazione forte; poi risonatori, corde e riverberi lo
+   trasformavano in un fruscio intonato. Ora:
+   - espansore verso il basso: quando nella registrazione c'è un suono che emerge, le pause che restano al livello del
+     fondo vengono abbassate (fino a −15 dB, apertura in 5 ms, chiusura in 120 ms), così il soffio delle pause non
+     alimenta gli effetti. Una registrazione continua (il fondo della tonica) non viene toccata;
+   - guadagno massimo +24 dB: una registrazione molto debole resta più bassa invece di diventare un muro di soffio. */
+const LEVEL_MAX_DB = 24;
+function frameLevels(x, W, H){ const L = []; for (let o = 0; o + W <= x.length; o += H){ let s = 0; for (let i = 0; i < W; i++) s += x[o + i]*x[o + i]; L.push(10*Math.log10(s/W + 1e-14)); } return L; }
+function expandGaps(x){ const W = Math.round(0.02*SR), H = Math.round(0.01*SR), L = frameLevels(x, W, H); if (L.length < 20) return x;
+  const so = L.slice().sort((a, b) => a - b), floor = so[Math.floor(0.1*(so.length - 1))], top = so[Math.floor(0.95*(so.length - 1))];
+  if (top - floor < 12) return x;
+  const thr = floor + 6, gdb = L.map((l) => l >= thr ? 0 : Math.max(-15, -(thr - l)*1.5)), att = Math.exp(-H/(0.005*SR)), rel = Math.exp(-H/(0.12*SR));
+  let g = gdb[0]; const sm = gdb.map((t) => (g = t > g ? t + (g - t)*att : t + (g - t)*rel));
+  const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++){ const f = Math.min(sm.length - 1, Math.max(0, (i - W/2)/H)), a = Math.floor(f), b = Math.min(sm.length - 1, a + 1), t = f - a;
+    y[i] = x[i]*Math.pow(10, (sm[a]*(1 - t) + sm[b]*t)/20); } return y; }
+function levelSample(x){ const r = rms(x), p = peak(x); if (r < 1e-7) return x; const g = Math.min(Math.pow(10, -20/20)/r, 0.95/p, Math.pow(10, LEVEL_MAX_DB/20));
+  for (let i = 0; i < x.length; i++) x[i] *= g; return x; }
 function cleanSample(key){ const st = ES[key];
-  const x = st.nr > 0 ? denoise(st.src, st.nr) : Float32Array.from(st.src);
-  st.raw = makeLoopable(normalize(x, -20), 0.3); st.proc = {}; st.pitch = {}; st.extra = null; st.shim = null; st.ver++;
+  const x = expandGaps(st.nr > 0 ? denoise(st.src, st.nr) : hp25(st.src));
+  st.raw = makeLoopable(levelSample(x), 0.3); st.proc = {}; st.pitch = {}; st.extra = null; st.shim = null; st.ver++;
   if (st.pad) ['A', 'B', 'C'].forEach((v) => ensureProc(key, v)); else if (st.eff) ensureProc(key, st.eff);
 }
 /* ======================= GRAFO AUDIO ======================= */
