@@ -174,8 +174,8 @@ body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased
   <dialog class="dlg" id="delD" aria-labelledby="delT">
     <h2 id="delT"></h2>
     <p>Sparisce dalla mappa per tutti. Sul server resta in un cestino, recuperabile a mano.</p>
-    <label for="delPin">PIN di cancellazione</label>
-    <input id="delPin" type="password" inputmode="numeric" autocomplete="off">
+    <label for="delPin">Password</label>
+    <input id="delPin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <p class="err" id="delErr" role="alert"></p>
     <div class="row"><button type="button" id="delNo">Annulla</button><button type="button" class="danger" id="delSi">Cancella</button></div>
   </dialog>
@@ -358,18 +358,18 @@ function menu(on){ $('pmenu').hidden = !on; $('pmore').setAttribute('aria-expand
   if (on && open){ const inF = flowIds().includes(open.id); $('mlink').hidden = !inF; } }
 $('pmore').addEventListener('click', (e) => { e.stopPropagation(); menu($('pmenu').hidden); if (!$('pmenu').hidden) ($('mlink').hidden ? $('mdel') : $('mlink')).focus(); });
 $('mlink').addEventListener('click', () => { if (!open) return; const id = open.id; links = links.filter((l) => !l.includes(id)); syncFlow(); menu(false); toast('n. ' + two(id) + ' tolta dal flusso'); });
-let PIN = ''; try { PIN = sessionStorage.getItem('impressione-pin') || ''; } catch (e) {}
+try { sessionStorage.removeItem('impressione-pin'); } catch (e) {}
 $('mdel').addEventListener('click', () => { if (!open) return; menu(false); const d = $('delD'); d.dataset.id = open.id;
-  $('delT').textContent = 'Cancellare la n. ' + two(open.id) + '?'; $('delErr').textContent = ''; $('delPin').value = PIN;
-  if (!CAN_DEL) $('delErr').textContent = 'Sul server la cancellazione non è attiva (manca CANCELLA_PIN).';
+  $('delT').textContent = 'Cancellare la n. ' + two(open.id) + '?'; $('delErr').textContent = ''; $('delPin').value = '';
+  if (!CAN_DEL) $('delErr').textContent = 'Il server non è aggiornato: la cancellazione non è attiva.';
   try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } $('delPin').focus(); });
 $('delNo').addEventListener('click', () => $('delD').close());
+$('delD').addEventListener('close', () => { $('delPin').value = ''; });
 $('delPin').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); $('delSi').click(); } });
 $('delSi').addEventListener('click', async () => { const d = $('delD'), id = Number(d.dataset.id), pinv = $('delPin').value.trim(), b = $('delSi');
-  if (!pinv){ $('delErr').textContent = 'Scrivi il PIN.'; return; } b.disabled = true; $('delErr').textContent = '';
-  try { const r = await fetch(SERVER + '/api/impressioni/' + id, { method: 'DELETE', headers: { 'X-Pin': pinv } }), j = await r.json().catch(() => ({}));
+  if (!pinv){ $('delErr').textContent = 'Scrivi la password.'; return; } b.disabled = true; $('delErr').textContent = '';
+  try { const r = await fetch(SERVER + '/api/impressioni/' + id, { method: 'DELETE', headers: { 'X-Pin': encodeURIComponent(pinv) } }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.errore || ('errore ' + r.status));
-    PIN = pinv; try { sessionStorage.setItem('impressione-pin', pinv); } catch (e) {}
     d.close(); removeItem(id); counts(); toast('Impressione n. ' + two(id) + ' cancellata'); }
   catch (e) { $('delErr').textContent = e.message === 'Failed to fetch' ? 'Server non raggiungibile.' : e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.'; }
   b.disabled = false; });

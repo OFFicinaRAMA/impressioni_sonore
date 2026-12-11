@@ -15,6 +15,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -22,9 +23,18 @@ const DATA = path.join(ROOT, 'dati');
 const AUDIO = path.join(DATA, 'audio');
 const DB = path.join(DATA, 'impressioni.json');
 const MAX_BODY = 25 * 1024 * 1024;   // un mix di 20 s in WAV stereo sta abbondantemente sotto
-/* cancellazione dalla mappa: attiva solo se il server ha un PIN (variabile d'ambiente CANCELLA_PIN).
-   Le impressioni cancellate non spariscono: finiscono in dati/cancellate/ e in dati/cancellate.json, recuperabili a mano. */
-const PIN = String(process.env.CANCELLA_PIN || '').trim();
+/* cancellazione dalla mappa: serve una password, chiesta a ogni cancellazione.
+   La password è salvata qui solo come impronta scrypt, perché la repository è pubblica. Per cambiarla:
+   node -e "c=require('crypto');s=c.randomBytes(16).toString('hex');console.log(s,c.scryptSync('NUOVA',s,32).toString('hex'))"
+   e sostituisci i due valori. Le impressioni cancellate non spariscono: finiscono in dati/cancellate/
+   e in dati/cancellate.json, recuperabili a mano. */
+const PASS_SALT = 'f27567fe1729d64ad7785170db9094f7';
+const PASS_HASH = Buffer.from('b86403b4f7e4f9cca707be1a25b7c4c5a26d9e9f392e73f3b0e57e4314aab9cb', 'hex');
+function passOK(v){ v = String(v || '');
+  return crypto.timingSafeEqual(crypto.scryptSync(v, PASS_SALT, 32), PASS_HASH); }
+/* contro i tentativi a raffica: dopo 5 password sbagliate dallo stesso indirizzo, un minuto di attesa */
+const FAILS = new Map();
+function clientIP(req){ return String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || ''; }
 const BIN = path.join(DATA, 'cancellate');
 const BIN_DB = path.join(DATA, 'cancellate.json');
 
@@ -79,13 +89,18 @@ const server = http.createServer((req, res) => {
 
   if (url.pathname === '/api/impressioni' && req.method === 'GET') {
     const dopo = Number(url.searchParams.get('dopo')) || 0;
-    return json(res, 200, { impressioni: list.filter((x) => x.id > dopo), totale: list.length, ids: list.map((x) => x.id), cancella: !!PIN });
+    return json(res, 200, { impressioni: list.filter((x) => x.id > dopo), totale: list.length, ids: list.map((x) => x.id), cancella: true });
   }
 
   const del = /^\/api\/impressioni\/(\d+)$/.exec(url.pathname);
   if (del && req.method === 'DELETE') {
-    if (!PIN) return json(res, 403, { errore: 'cancellazione non attiva: manca CANCELLA_PIN sul server' });
-    if (String(req.headers['x-pin'] || '') !== PIN) return json(res, 403, { errore: 'PIN errato' });
+    const ip = clientIP(req), f = FAILS.get(ip) || { n: 0, until: 0 }, now = Date.now();
+    if (f.until > now) return json(res, 429, { errore: 'troppi tentativi: riprova tra ' + Math.ceil((f.until - now) / 1000) + ' secondi' });
+    let pass = String(req.headers['x-pin'] || '');
+    try { pass = decodeURIComponent(pass); } catch (e) {}
+    if (!passOK(pass)) { f.n++; if (f.n >= 5) { f.n = 0; f.until = now + 60000; } FAILS.set(ip, f);
+      return json(res, 403, { errore: 'password errata' }); }
+    FAILS.delete(ip);
     const id = Number(del[1]), i = list.findIndex((x) => x.id === id);
     if (i < 0) return json(res, 404, { errore: 'impressione non trovata' });
     const item = list[i]; fs.mkdirSync(BIN, { recursive: true });
@@ -125,6 +140,6 @@ server.listen(PORT, () => {
   console.log('  su questo computer:  http://localhost:' + PORT + '/   e   http://localhost:' + PORT + '/mappa.html');
   ips.forEach((ip) => console.log('  nella rete locale:   http://' + ip + ':' + PORT + '/mappa.html'));
   console.log('  impressioni salvate: ' + list.length + '  (cartella ' + DATA + ')');
-  console.log('  cancellazione dalla mappa: ' + (PIN ? 'attiva (CANCELLA_PIN impostato)' : 'non attiva (imposta CANCELLA_PIN per attivarla)'));
+  console.log('  cancellazione dalla mappa: attiva, con password');
   console.log('\nPer i telefoni serve HTTPS: in un altro terminale  cloudflared tunnel --url http://localhost:' + PORT + '\n');
 });
