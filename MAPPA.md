@@ -39,6 +39,7 @@ L'HTTPS è obbligatorio: senza, il telefono non concede il microfono e la posizi
 - Senza GPS l'impressione viene disposta intorno all'androne e nel pannello compare "posizione mancante".
 - Le coordinate della SMS Rifredi in `mappa.html` (`CENTER`) vengono dal primo prototipo e vanno verificate sul posto.
 - La modalità dimostrazione non invia nulla.
+- Il sito dei telefoni c'è anche in inglese: si cambia lingua toccando la bandiera in alto a destra nel tutorial, e il telefono la ricorda. Le traduzioni sono nel dizionario `EN` in cima allo script di `index.html`; i dati inviati alla mappa restano uguali nelle due lingue.
 - Per ricominciare da zero, ferma lo stack e sposta o rinomina la cartella `dati/` nel volume.
 - Il fondo della mappa (OpenFreeMap) e MapLibre arrivano da internet: l'iPad deve essere collegato.
 

@@ -208,6 +208,9 @@ dialog.conf .pkey{width:100%}
 /* Titoli display (tutorial e schermata finale): Inter Tight Black, spaziatura originale del carattere */
 #tut .tcopy h1,#fine h1{font-family:var(--title);font-weight:900;letter-spacing:normal;line-height:1}
 #tut .tcopy h1{font-size:36px} #fine h1{font-size:42px}
+/* lingua: bandiera della lingua attiva in testa al tutorial; toccandola si passa all'altra */
+.lang{display:inline-grid;place-items:center;padding:0;margin-right:-2px}
+.lang svg{display:block;outline:1.5px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -216,56 +219,56 @@ dialog.conf .pkey{width:100%}
     <div class="view">
 
       <!-- 1 · tutorial -->
-      <section class="scr" id="tut" aria-label="Come funziona">
+      <section class="scr" id="tut" aria-label="Come funziona" data-i18n-aria>
         <div class="tbar" id="tbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="head"><button type="button" class="tlink back" id="tback" aria-label="Torna indietro">‹</button><span>Impressione sonora · SMS Rifredi</span><span class="cnt" id="tcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" id="tback" aria-label="Torna indietro" data-i18n-aria>‹</button><span data-i18n>Impressione sonora · SMS Rifredi</span><span class="cnt" id="tcnt"></span><button type="button" class="tlink lang" id="tlang"></button></div>
         <div class="vis" id="tvis" aria-hidden="true"></div>
         <div class="tcopy" aria-live="polite"><h1 id="ttitle"></h1><p class="txt" id="ttext"></p><div id="tcredit" style="margin-top:auto;display:flex;justify-content:flex-end"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div></div>
-        <div class="foot"><button type="button" id="thint" class="tlink blink" style="text-align:left">tocca lo schermo per andare avanti</button><button type="button" id="tskip" class="tlink" style="text-decoration:underline">salta</button></div>
+        <div class="foot"><button type="button" id="thint" class="tlink blink" style="text-align:left" data-i18n>tocca lo schermo per andare avanti</button><button type="button" id="tskip" class="tlink" style="text-decoration:underline" data-i18n>salta</button></div>
       </section>
 
       <!-- 2 · postura -->
       <section class="scr" id="post" hidden aria-labelledby="ptitle">
-        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span>Prima di cominciare</span><span class="cnt" id="pcnt"></span></div>
-        <h2 id="ptitle">Come ascolti?</h2>
-        <p class="txt">Determina il modo in cui ti collochi nello spazio e nell’ascolto</p>
-        <svg class="pstage" id="pstage" viewBox="0 22 172 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Un quadrato (cuscino) e un triangolo (cono) nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione"></svg>
-        <div class="opts" role="group" aria-label="Postura d'ascolto">
-          <button class="opt" type="button" data-v="cuscino" aria-pressed="false"><b><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><rect x="1" y="1" width="12" height="12" fill="#111"/></svg>Cuscino</b><span>Ti fermi e lasci arrivare i suoni da ogni direzione. Resti in un solo luogo.</span><span class="ins">→ meditativo</span></button>
-          <button class="opt" type="button" data-v="cono" aria-pressed="false"><b><svg width="19" height="14" viewBox="0 0 19 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><polygon points="0,7 19,0 19,14" fill="#111"/></svg>Cono</b><span>Resti in movimento e punti l'ascolto in una direzione. Ti sposti nello spazio.</span><span class="ins">→ dinamico</span></button>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro" data-i18n-aria>‹</button><span data-i18n>Prima di cominciare</span><span class="cnt" id="pcnt"></span></div>
+        <h2 id="ptitle" data-i18n>Come ascolti?</h2>
+        <p class="txt" data-i18n>Determina il modo in cui ti collochi nello spazio e nell’ascolto</p>
+        <svg class="pstage" id="pstage" viewBox="0 22 172 176" preserveAspectRatio="xMidYMid meet" role="img" data-i18n-aria aria-label="Un quadrato (cuscino) e un triangolo (cono) nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione"></svg>
+        <div class="opts" role="group" aria-label="Postura d'ascolto" data-i18n-aria>
+          <button class="opt" type="button" data-v="cuscino" aria-pressed="false"><b data-i18n><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><rect x="1" y="1" width="12" height="12" fill="#111"/></svg>Cuscino</b><span data-i18n>Ti fermi e lasci arrivare i suoni da ogni direzione. Resti in un solo luogo.</span><span class="ins" data-i18n>→ meditativo</span></button>
+          <button class="opt" type="button" data-v="cono" aria-pressed="false"><b data-i18n><svg width="19" height="14" viewBox="0 0 19 14" aria-hidden="true" style="vertical-align:2px;margin-right:6px"><polygon points="0,7 19,0 19,14" fill="#111"/></svg>Cono</b><span data-i18n>Resti in movimento e punti l'ascolto in una direzione. Ti sposti nello spazio.</span><span class="ins" data-i18n>→ dinamico</span></button>
         </div>
-        <div class="foot"><span id="phint">scegli una forma</span></div>
+        <div class="foot"><span id="phint" data-i18n>scegli una forma</span></div>
       </section>
 
       <!-- 3 · transizione -->
       <section class="scr" id="trans" hidden aria-live="polite">
-        <button type="button" class="tlink back" aria-label="Torna indietro">‹</button><div id="tnum"></div>
+        <button type="button" class="tlink back" aria-label="Torna indietro" data-i18n-aria>‹</button><div id="tnum"></div>
         <div class="big" id="tico"></div>
         <h1 id="tname"></h1>
         <p class="txt" id="tdef"></p>
-        <p class="txt blink" style="font-size:12px">avanti</p>
+        <p class="txt blink" style="font-size:12px" data-i18n>avanti</p>
       </section>
 
       <!-- 4a · registra: prima si legge che cosa ascoltare, poi REC -->
       <section class="scr" id="rec" hidden aria-labelledby="rname">
-        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span class="chip" id="rico" style="width:26px;height:26px"></span><h2 id="rname" style="font-size:28px"></h2><span class="cnt" id="rcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro" data-i18n-aria>‹</button><span class="chip" id="rico" style="width:26px;height:26px"></span><h2 id="rname" style="font-size:28px"></h2><span class="cnt" id="rcnt"></span></div>
         <p class="q big" id="rprompt"></p>
         <div class="stage">
-        <div class="scopebox"><canvas id="scope" role="img" aria-label="Oscilloscopio: quello che sente il microfono"></canvas></div>
+        <div class="scopebox"><canvas id="scope" role="img" data-i18n-aria aria-label="Oscilloscopio: quello che sente il microfono"></canvas></div>
         <div class="recrow"><span id="rtime"></span><span id="rstate" aria-live="polite"></span><input type="file" id="filein" accept="audio/*" hidden></div>
-        <div class="buildbox"><div class="build" id="build" role="img" aria-label="La figura dello strato si riempie mentre registri"></div></div>
+        <div class="buildbox"><div class="build" id="build" role="img" data-i18n-aria aria-label="La figura dello strato si riempie mentre registri"></div></div>
         </div>
-        <div class="nrrow" id="nrrow" hidden><div><span>Rumore del microfono</span> · <span id="nrv"></span></div>
-          <div class="nrs"><span>lascia</span><input type="range" id="nr" min="0" max="100" step="5" aria-label="Quanto rumore del microfono togliere: a sinistra lo lasci, a destra lo togli"><span>togli</span></div></div>
+        <div class="nrrow" id="nrrow" hidden><div><span data-i18n>Rumore del microfono</span> · <span id="nrv"></span></div>
+          <div class="nrs"><span data-i18n>lascia</span><input type="range" id="nr" data-i18n-aria min="0" max="100" step="5" aria-label="Quanto rumore del microfono togliere: a sinistra lo lasci, a destra lo togli"><span data-i18n>togli</span></div></div>
         <div class="foot"><span id="rhint"></span><span class="chip post" id="rpost" style="margin-left:auto"></span></div>
       </section>
 
       <!-- 4b · trasforma: il dito sulla superficie degli effetti -->
       <section class="scr" id="fx" hidden aria-labelledby="xname">
-        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span class="chip" id="xico" style="width:26px;height:26px"></span><h2 id="xname" style="font-size:28px"></h2><span class="cnt" id="xcnt"></span></div>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro" data-i18n-aria>‹</button><span class="chip" id="xico" style="width:26px;height:26px"></span><h2 id="xname" style="font-size:28px"></h2><span class="cnt" id="xcnt"></span></div>
         <p class="q big" id="xprompt"></p>
         <div class="padwrap">
-          <div class="pad wait" id="pad" tabindex="0" role="application" aria-label="Superficie degli effetti: muovi il dito, dove lo stacchi l'effetto resta impresso"><canvas id="padc"></canvas><span class="finger" aria-hidden="true"><i></i><svg viewBox="0 0 34 46"><path d="M13 4.5a4 4 0 0 1 8 0V20h1.5a3.5 3.5 0 0 1 3.5 3.5V22a3 3 0 0 1 6 0v10c0 7-5 12-12 12h-2c-6 0-10.5-4.5-12-9l-3.2-8.6a3 3 0 0 1 5.4-2.6L13 28Z" fill="#111" stroke="#FBFBF8" stroke-width="2" stroke-linejoin="round"/></svg></span>
+          <div class="pad wait" id="pad" tabindex="0" role="application" data-i18n-aria aria-label="Superficie degli effetti: muovi il dito, dove lo stacchi l'effetto resta impresso"><canvas id="padc"></canvas><span class="finger" aria-hidden="true"><i></i><svg viewBox="0 0 34 46"><path d="M13 4.5a4 4 0 0 1 8 0V20h1.5a3.5 3.5 0 0 1 3.5 3.5V22a3 3 0 0 1 6 0v10c0 7-5 12-12 12h-2c-6 0-10.5-4.5-12-9l-3.2-8.6a3 3 0 0 1 5.4-2.6L13 28Z" fill="#111" stroke="#FBFBF8" stroke-width="2" stroke-linejoin="round"/></svg></span>
           <span class="edge t" id="eT"></span><span class="edge r" id="eR"></span><span class="edge b" id="eB"></span><span class="edge l" id="eL"></span></div>
         </div>
         <div class="foot"><span id="phint2"></span><span class="chip post" id="xpost" style="margin-left:auto"></span></div>
@@ -273,33 +276,33 @@ dialog.conf .pkey{width:100%}
 
       <!-- 5 · traccia complessiva -->
       <section class="scr" id="mix" hidden aria-labelledby="mtitle">
-        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro">‹</button><span>Traccia complessiva</span><span class="cnt" id="mcnt"></span></div>
-        <p class="q" id="mhint" style="min-height:calc(3*1.35em)">Tocca una figura e trascina il dito.</p>
-        <svg id="track" viewBox="0 0 382 389" tabindex="0" role="application" aria-label="Traccia: tocca la stella, i cerchi o le corde e trascina"></svg>
+        <div class="head"><button type="button" class="tlink back" aria-label="Torna indietro" data-i18n-aria>‹</button><span data-i18n>Traccia complessiva</span><span class="cnt" id="mcnt"></span></div>
+        <p class="q" id="mhint" data-i18n style="min-height:calc(3*1.35em)">Tocca una figura e trascina il dito.</p>
+        <svg id="track" viewBox="0 0 382 389" tabindex="0" role="application" data-i18n-aria aria-label="Traccia: tocca la stella, i cerchi o le corde e trascina"></svg>
         <div class="mrows" id="mrows"></div>
       </section>
 
       <!-- 6 · chiusura -->
       <section class="scr" id="fine" hidden aria-labelledby="ftitle" style="align-items:center;justify-content:center;text-align:center">
         <svg id="ftrack" viewBox="0 0 382 389" style="width:min(80%,40vh);flex:none" aria-hidden="true"></svg>
-        <h1 id="ftitle">Impressione<br>lasciata</h1>
+        <h1 id="ftitle" data-i18n-html>Impressione<br>lasciata</h1>
         <p class="txt" id="fmsg" style="max-width:32ch" aria-live="polite"></p>
         <p class="txt" id="fnum" style="font-family:var(--mono);font-style:italic"></p>
-        <a class="maplink" id="fmap" href="mappa.html" target="_blank" rel="noopener">trova la tua impressione sulla mappa →</a>
-        <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><button type="button" id="fretry" class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="fdown" class="tlink" style="text-decoration:underline">scarica l'impressione</button><button type="button" id="frestart" class="tlink" style="text-decoration:underline">ricomincia</button></div>
+        <a class="maplink" id="fmap" data-i18n href="mappa.html" target="_blank" rel="noopener">trova la tua impressione sulla mappa →</a>
+        <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><button type="button" id="fretry" data-i18n class="tlink" style="text-decoration:underline" hidden>riprova l'invio</button><button type="button" id="fdown" data-i18n class="tlink" style="text-decoration:underline">scarica l'impressione</button><button type="button" id="frestart" data-i18n class="tlink" style="text-decoration:underline">ricomincia</button></div>
         <div style="position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center"><span class="rama" role="img" aria-label="OFFicina RAMA"><svg width="16" height="18" viewBox="0 0 176 194" shape-rendering="crispEdges" aria-hidden="true"><path d="M141 1h35v34h-35zM91 0h35v35h-35zM119 35h57v1h-57zM0 18h35v35h-35zM119 36h35v26h-35zM90 62h64v8h-64zM24 54h35v35h-35zM90 70h35v19h-35zM55 89h70v8h-70zM55 97h35v27h-35zM73 124h35v70h-35z"/></svg><span class="wm" aria-hidden="true"><span class="l">OFFicina</span><span class="h">RAMA</span></span></span></div>
       </section>
     </div>
 
     <dialog class="conf" id="conf" aria-labelledby="confT">
-      <h2 id="confT">Lasci l'impressione?</h2>
-      <p>Il mix verrà inviato alla mappa dell'androne così com'è. Dopo non si potrà più modificare.</p>
-      <div class="row"><button type="button" class="pkey" id="confNo"><span class="lab">NO</span></button><button type="button" class="pkey go" id="confSi"><span class="lab">SÌ</span></button></div>
+      <h2 id="confT" data-i18n>Lasci l'impressione?</h2>
+      <p data-i18n>Il mix verrà inviato alla mappa dell'androne così com'è. Dopo non si potrà più modificare.</p>
+      <div class="row"><button type="button" class="pkey" id="confNo"><span class="lab">NO</span></button><button type="button" class="pkey go" id="confSi"><span class="lab" data-i18n>SÌ</span></button></div>
     </dialog>
-    <div class="deck" role="group" aria-label="Comandi">
-      <button class="pkey" id="kRec" type="button" aria-label="Registra"><span class="lab" aria-hidden="true">REC</span><span id="pxRec"></span></button>
-      <button class="pkey" id="kPlay" type="button" aria-label="Ascolta"><span class="lab" aria-hidden="true">PLAY</span><span id="pxPlay"></span></button>
-      <button class="pkey go" id="kNext" type="button"><span class="lab" aria-hidden="true" id="nextLbl">AVANTI</span><span id="pxNext"></span><span class="fill" id="nfill"></span></button>
+    <div class="deck" role="group" aria-label="Comandi" data-i18n-aria>
+      <button class="pkey" id="kRec" type="button" aria-label="Registra" data-i18n-aria><span class="lab" aria-hidden="true">REC</span><span id="pxRec"></span></button>
+      <button class="pkey" id="kPlay" type="button" aria-label="Ascolta" data-i18n-aria><span class="lab" aria-hidden="true">PLAY</span><span id="pxPlay"></span></button>
+      <button class="pkey go" id="kNext" type="button"><span class="lab" aria-hidden="true" id="nextLbl" data-i18n>AVANTI</span><span id="pxNext"></span><span class="fill" id="nfill"></span></button>
     </div>
   </div>
 </div>
@@ -312,6 +315,174 @@ const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion:
 const FPS = 125;                 // un fotogramma ogni 125 ms: scatti da Game & Watch
 const REC_MS = 8000;             // registrazione completa = figura completamente disegnata
 const NS = 'http://www.w3.org/2000/svg';
+
+/* ======================= LINGUA =======================
+   L'italiano è la lingua di partenza: tutte le scritte restano scritte in italiano nel codice e nell'HTML.
+   EN dà la versione inglese di ogni frase; tr() la usa solo per quello che si vede o si legge a voce.
+   I valori che vanno al server (postura, nomi degli strati) restano in italiano.
+   La lingua scelta si ricorda sul telefono; si cambia toccando la bandiera in testa al tutorial. */
+const EN = {
+  // tutorial
+  'Come funziona': 'How it works',
+  'Torna indietro': 'Go back',
+  'Impressione sonora · SMS Rifredi': 'Sound impression · SMS Rifredi',
+  'Passo ': 'Step ', ' di 6': ' of 6',
+  'tocca lo schermo per andare avanti': 'tap the screen to continue',
+  'tocca per scegliere come ascolti': 'tap to choose how you listen',
+  'salta': 'skip',
+  'Fermati in un punto qui intorno.': 'Stop at a spot around here.',
+  'Scegli un posto, all\'aperto o nell\'androne della SMS Rifredi, e restaci qualche minuto. Servono il telefono e, se le hai, le cuffie.':
+    'Choose a place, outdoors or in the entrance hall of SMS Rifredi, and stay there for a few minutes. You need your phone and, if you have them, headphones.',
+  'Ascolta lo stesso luogo tre volte.': 'Listen to the same place three times.',
+  'Ogni volta cerchi un suono diverso: la tonica, il segnale, il soundmark. Ognuno ha la sua figura.':
+    'Each time you look for a different sound: the keynote, the signal, the soundmark. Each one has its own figure.',
+  'Registra un suono alla volta.': 'Record one sound at a time.',
+  'Premi REC: l\'oscilloscopio mostra quello che registri e intanto si disegna la figura. Se ti fermi prima, resta incompleta.':
+    'Press REC: the oscilloscope shows what you are recording while the figure draws itself. If you stop early, it stays incomplete.',
+  'Trasformalo con un dito.': 'Transform it with a finger.',
+  'Muovi il dito sulla superficie, anche veloce, verso ciò che il suono ti suggerisce. Dove lo stacchi, l\'effetto resta impresso.':
+    'Move your finger across the surface, even quickly, towards what the sound suggests to you. Where you lift it, the effect stays imprinted.',
+  'Componi toccando le figure.': 'Compose by touching the figures.',
+  'Alla fine le figure si incontrano. Tocca la stella, un cerchio o una corda e trascina il dito: cambi volume e altezza del suono.':
+    'At the end the figures meet. Touch the star, a circle or a string and drag your finger: you change the volume and pitch of the sound.',
+  'Lascia la tua impressione.': 'Leave your impression.',
+  'Come un pittore dipinge l\'IMPRESSIONE di un paesaggio, tu lasci quella che hai sentito. Poi la ritrovi sulla mappa dell\'androne.':
+    'Just as a painter paints the IMPRESSION of a landscape, you leave the one you heard. Then you find it again on the map in the entrance hall.',
+  // strati
+  'Tonica': 'Keynote', 'Segnale': 'Signal', 'Soundmark': 'Soundmark',
+  'È il centro di gravità del suono, il punto di riposo su cui si appoggia tutto il resto.':
+    'It is the centre of gravity of the sound, the resting point on which everything else leans.',
+  'Sono i suoni in primo piano, intenzionali, quelli che ascolti di proposito.':
+    'These are the foreground sounds, intentional, the ones you listen to on purpose.',
+  'È il suono che c\'è solo qui e che dà al luogo la sua identità, come il rintocco del Big Ben a Londra.':
+    'It is the sound that exists only here and gives the place its identity, like the chime of Big Ben in London.',
+  'Trova il suono di sottofondo: quello che suonava prima che arrivassi e suonerà dopo.':
+    'Find the background sound: the one that was playing before you arrived and will still be playing after.',
+  'Trova il suono che domina questo luogo: il traffico, la folla, il brusio.':
+    'Find the sound that dominates this place: the traffic, the crowd, the hum.',
+  'Cerca il suono che emerge sugli altri. Isolalo e registra solo quello.':
+    'Look for the sound that rises above the others. Isolate it and record only that.',
+  'Registra un suono che c’è solo qui, prima che diventi solo un ricordo.':
+    'Record a sound that exists only here, before it becomes just a memory.',
+  'una massa densa che avvolge': 'a dense, enveloping mass', 'a tratti, ritmico': 'intermittent, rhythmic',
+  'una trama costante': 'a steady texture', 'originale': 'original',
+  'una percussione': 'a percussion', 'un fiato': 'a wind instrument', 'una corda': 'a string',
+  'una strana nostalgia': 'a strange nostalgia', 'una sincera curiosità': 'a sincere curiosity', 'qualche tipo di fastidio': 'some kind of annoyance',
+  'Strato ': 'Layer ', ' di 3': ' of 3',
+  // postura
+  'Prima di cominciare': 'Before you start',
+  'Come ascolti?': 'How do you listen?',
+  'Determina il modo in cui ti collochi nello spazio e nell’ascolto': 'Choose how you place yourself in the space and in listening',
+  'Un quadrato (cuscino) e un triangolo (cono) nello stesso spazio: col cuscino si ascolta tutto intorno, col cono in una direzione':
+    'A square (cushion) and a triangle (cone) in the same space: with the cushion you listen all around, with the cone in one direction',
+  'Un cono che ascolta in una direzione': 'A cone listening in one direction',
+  'Un cuscino per sedersi ad ascoltare': 'A cushion to sit on and listen',
+  'Postura d\'ascolto': 'Listening posture',
+  'Cuscino': 'Cushion', 'Cono': 'Cone', 'cuscino': 'cushion', 'cono': 'cone',
+  'Ti fermi e lasci arrivare i suoni da ogni direzione. Resti in un solo luogo.':
+    'You stop and let sounds reach you from every direction. You stay in one place.',
+  'Resti in movimento e punti l\'ascolto in una direzione. Ti sposti nello spazio.':
+    'You keep moving and point your listening in one direction. You move through the space.',
+  '→ meditativo': '→ meditative', '→ dinamico': '→ dynamic',
+  'pianoforte': 'piano', 'corno': 'horn',
+  'scegli una forma': 'choose a shape',
+  'Tocca AVANTI per continuare.': 'Tap NEXT to continue.',
+  'avanti': 'next',
+  // registra
+  'Oscilloscopio: quello che sente il microfono': 'Oscilloscope: what the microphone hears',
+  'La figura dello strato si riempie mentre registri': 'The layer\'s figure fills up while you record',
+  'Rumore del microfono': 'Microphone noise', 'lascia': 'keep', 'togli': 'remove',
+  'Quanto rumore del microfono togliere: a sinistra lo lasci, a destra lo togli': 'How much microphone noise to remove: left keeps it, right removes it',
+  'lasciato tutto': 'all kept', 'tolto poco': 'a little removed', 'tolto in parte': 'partly removed', 'tolto molto': 'mostly removed', 'pulisco…': 'cleaning…',
+  'registro… premi REC per fermare': 'recording… press REC to stop',
+  'preparo il suono…': 'preparing the sound…',
+  'per registrare di nuovo schiacciare REC': 'press REC to record again',
+  'premi REC per registrare': 'press REC to record',
+  'sto registrando': 'recording',
+  'registrato · AVANTI per gli effetti': 'recorded · NEXT for the effects',
+  'leggi, ascolta, poi premi REC': 'read, listen, then press REC',
+  'Ferma la registrazione': 'Stop recording', 'Registra': 'Record', 'Ferma': 'Stop', 'Ascolta': 'Listen',
+  'microfono non disponibile: scegli un file': 'microphone unavailable: choose a file',
+  'questo browser non registra: apri il link in Chrome o Safari, o scegli un file': 'this browser cannot record: open the link in Chrome or Safari, or choose a file',
+  'consenti il microfono…': 'allow the microphone…',
+  'registrazione vuota: riprova': 'empty recording: try again',
+  'questo browser non riesce ad aprire la registrazione: scegli un file': 'this browser cannot open the recording: choose a file',
+  'permesso del microfono negato: abilitalo nelle impostazioni del browser, o tocca REC per scegliere un file':
+    'microphone permission denied: enable it in the browser settings, or tap REC to choose a file',
+  'nessun microfono trovato: tocca REC per scegliere un file': 'no microphone found: tap REC to choose a file',
+  'il microfono è occupato da un\'altra app: chiudila e riprova': 'the microphone is being used by another app: close it and try again',
+  'non riesco ad avviare la registrazione (': 'I can\'t start the recording (', 'errore': 'error',
+  'apro ': 'opening ',
+  'il file non si apre: prova WAV, MP3 o M4A': 'the file won\'t open: try WAV, MP3 or M4A',
+  // trasforma
+  'Superficie degli effetti: muovi il dito, dove lo stacchi l\'effetto resta impresso': 'Effects surface: move your finger, where you lift it the effect stays imprinted',
+  'Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ': 'Move your finger on the square below to leave the sound impression. ',
+  'Che aspetto ha?': 'What does it look like?', 'Che strumento potrebbe essere?': 'What instrument could it be?', 'Che cosa ti evoca?': 'What does it evoke for you?',
+  'effetto impresso · AVANTI per proseguire': 'effect imprinted · NEXT to continue',
+  'muovi il dito sulla superficie, oppure AVANTI': 'move your finger on the surface, or NEXT',
+  // tasti
+  'Comandi': 'Controls', 'AVANTI': 'NEXT', 'Avanti': 'Next', 'LASCIA': 'LEAVE',
+  // traccia complessiva
+  'Traccia complessiva': 'Full track',
+  'Tocca una figura e trascina il dito.': 'Touch a figure and drag your finger.',
+  'Traccia: tocca la stella, i cerchi o le corde e trascina': 'Track: touch the star, the circles or the strings and drag',
+  'Preparo il mix…': 'Preparing the mix…',
+  'incompleta': 'incomplete',
+  'Premi PLAY: mentre la traccia suona puoi toccare le figure e modificarle.': 'Press PLAY: while the track plays you can touch the figures and change them.',
+  'Solo ': 'Only ', '. Tocca le righe sotto per accendere o spegnere gli strati.': '. Tap the rows below to turn the layers on or off.',
+  'Tocca una figura e trascina il dito. Le righe sotto accendono e spengono gli strati.': 'Touch a figure and drag your finger. The rows below turn the layers on and off.',
+  'Stella: girala per il volume, tira un raggio verso fuori o verso il centro per il pitch.': 'Star: turn it for volume, pull a ray outwards or towards the centre for pitch.',
+  'Cerchio grande: allargalo o stringilo per il volume del segnale.': 'Large circle: widen or narrow it for the signal volume.',
+  'Cerchio piccolo: più grande è più grave e lento, più piccolo più acuto.': 'Small circle: bigger is lower and slower, smaller is higher.',
+  'Corda bassa: tirala per il volume del soundmark.': 'Low string: pull it for the soundmark volume.',
+  'Corda alta: più tesa suona più acuta.': 'High string: the tighter it is, the higher it sounds.',
+  // conferma
+  'Lasci l\'impressione?': 'Leave your impression?',
+  'Il mix verrà inviato alla mappa dell\'androne così com\'è. Dopo non si potrà più modificare.': 'The mix will be sent to the map in the entrance hall as it is. After that it can no longer be changed.',
+  'SÌ': 'YES',
+  'Lasci l\'impressione? Dopo non si potrà più modificare.': 'Leave your impression? After that it can no longer be changed.',
+  // chiusura
+  'Impressione<br>lasciata': 'Impression<br>left',
+  'trova la tua impressione sulla mappa →': 'find your impression on the map →',
+  'riprova l\'invio': 'retry sending', 'scarica l\'impressione': 'download the impression', 'ricomincia': 'start again',
+  'preparo il file…': 'preparing the file…', 'scaricata': 'downloaded',
+  'nessuna traccia accesa': 'no layer switched on',
+  'Questa è la dimostrazione: niente viene inviato alla mappa.': 'This is the demo: nothing is sent to the map.',
+  'La mappa non è collegata: l\'impressione non è stata inviata. Puoi scaricarla sul telefono.': 'The map is not connected: the impression was not sent. You can download it to your phone.',
+  'Preparo il suono…': 'Preparing the sound…',
+  'Invio alla mappa…': 'Sending to the map…',
+  'il server ha risposto ': 'the server replied ',
+  'Ora suona sulla mappa dell\'androne, ': 'It now plays on the map in the entrance hall, ',
+  'nel punto in cui l\'hai registrata': 'at the spot where you recorded it',
+  'vicino all\'androne (la posizione non è arrivata)': 'near the entrance hall (the location did not arrive)',
+  ', insieme a quelle degli altri.': ', together with everyone else\'s.',
+  'impressione n. ': 'impression no. ',
+  'Non sono riuscito a mandarla alla mappa (': 'I couldn\'t send it to the map (',
+  'tempo scaduto': 'timed out',
+  'Non sono riuscito a preparare il file (': 'I couldn\'t prepare the file (',
+  'Impressione sonora · v3': 'Sound impression · v3'
+};
+const IT = {}; for (const k in EN) IT[EN[k]] = k;
+let LANG = 'it';
+try { if (localStorage.getItem('impressione-lingua') === 'en') LANG = 'en'; } catch (e) {}
+function tr(s){ return LANG === 'en' && EN[s] != null ? EN[s] : s; }
+/* bandiere a pixel della lingua attiva */
+const FLAG = {
+  it: '<svg width="21" height="14" viewBox="0 0 3 2" shape-rendering="crispEdges" aria-hidden="true"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#CE2B37"/></svg>',
+  en: '<svg width="28" height="14" viewBox="0 0 60 30" aria-hidden="true"><clipPath id="ukc"><rect width="60" height="30"/></clipPath><g clip-path="url(#ukc)"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></g></svg>'
+};
+/* riscrive le scritte fisse dell'HTML nella lingua scelta, partendo da quelle che ci sono adesso */
+function setLang(to){
+  const conv = (s) => (to === 'en' ? (EN[s] != null ? EN[s] : s) : (IT[s] != null ? IT[s] : s));
+  LANG = to; try { localStorage.setItem('impressione-lingua', to); } catch (e) {}
+  document.documentElement.lang = to; document.title = conv(document.title);
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const nodes = [...el.childNodes].filter((n) => n.nodeType === 3 && n.nodeValue.trim()), n = nodes[nodes.length - 1];
+    if (!n) return; const t = n.nodeValue.trim(), v = conv(t); if (v !== t) n.nodeValue = n.nodeValue.replace(t, v); });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => { const v = conv(el.innerHTML.trim()); if (v !== el.innerHTML.trim()) el.innerHTML = v; });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { const a = el.getAttribute('aria-label'); if (a) el.setAttribute('aria-label', conv(a)); });
+  const b = $('tlang'); b.innerHTML = FLAG[to];
+  b.setAttribute('aria-label', to === 'it' ? 'Lingua: italiano. Tocca per passare all\'inglese' : 'Language: English. Tap to switch to Italian');}
 
 /* ======================= DATI E TESTI =======================
    Testi da modificare: L (nomi, definizioni, consegne e bordi della superficie di ogni strato) qui sotto,
@@ -1121,8 +1292,8 @@ let layerIdx = 0; const flowLayer = () => KEYS[layerIdx];
 const kRec = $('kRec'), kPlay = $('kPlay'), kNext = $('kNext');
 $('pxRec').innerHTML = pix('rec'); $('pxPlay').innerHTML = pix('play'); $('pxNext').innerHTML = pix('next');
 function keys(rec, play, next, label){ kRec.setAttribute('aria-disabled', String(!rec)); kPlay.setAttribute('aria-disabled', String(!play)); kNext.setAttribute('aria-disabled', String(!next));
-  $('nextLbl').textContent = label || 'AVANTI'; kNext.setAttribute('aria-label', (label || 'Avanti').toLowerCase()); }
-function setPlayIcon(on){ $('pxPlay').innerHTML = pix(on ? 'pause' : 'play'); kPlay.setAttribute('aria-label', on ? 'Ferma' : 'Ascolta'); }
+  $('nextLbl').textContent = tr(label || 'AVANTI'); kNext.setAttribute('aria-label', tr(label || 'Avanti').toLowerCase()); }
+function setPlayIcon(on){ $('pxPlay').innerHTML = pix(on ? 'pause' : 'play'); kPlay.setAttribute('aria-label', tr(on ? 'Ferma' : 'Ascolta')); }
 const dis = (b) => b.getAttribute('aria-disabled') === 'true';
 
 /* ======================= 1 · TUTORIAL ======================= */
@@ -1135,16 +1306,20 @@ const TUT = [
   { t: 'Lascia la tua impressione.', d: 'Come un pittore dipinge l\'IMPRESSIONE di un paesaggio, tu lasci quella che hai sentito. Poi la ritrovi sulla mappa dell\'androne.', v: 'mappa' }
 ];
 let tStep = 0, tTimer = 0, tutTrack = null, tutState = null;
+/* le scritte di un passo del tutorial, separate dalle figure: cambiando lingua si riscrivono solo queste */
+function tutText(i){ const s = TUT[i];
+  $('tcnt').innerHTML = '<span class="sr">' + tr('Passo ') + (i + 1) + tr(' di 6') + '</span>' + seg7(pad2(i + 1) + '/06', 15);
+  $('ttitle').textContent = tr(s.t); $('ttext').textContent = tr(s.d);
+  $('thint').textContent = tr(i === TUT.length - 1 ? 'tocca per scegliere come ascolti' : 'tocca lo schermo per andare avanti');
+  $('tvis').querySelectorAll('figcaption[data-k]').forEach((c) => { c.textContent = tr(L[c.dataset.k].name); }); }
 function tutGo(i){
   tStep = i; const s = TUT[i];
   $('tbar').querySelectorAll('i').forEach((e, j) => { e.className = j < i ? 'on' : (j === i ? 'now' : ''); });
-  $('tcnt').innerHTML = '<span class="sr">Passo ' + (i + 1) + ' di 6</span>' + seg7(pad2(i + 1) + '/06', 15);
-  $('ttitle').textContent = s.t; $('ttext').textContent = s.d;
+  tutText(i);
   $('tback').hidden = i === 0; $('tcredit').hidden = i !== 0;
-  $('thint').textContent = i === TUT.length - 1 ? 'tocca per scegliere come ascolti' : 'tocca lo schermo per andare avanti';
   const vis = $('tvis'); vis.innerHTML = ''; vis._ic = null;
   if (s.v === 'ascolta') vis.innerHTML = '<svg class="full" viewBox="0 0 200 140">' + [18, 34, 50, 66].map((r, j) => '<circle data-r="' + j + '" cx="100" cy="70" r="' + r + '" fill="none" stroke="#E4E4DE" stroke-width="3" stroke-dasharray="2 6"/>').join('') + '<rect x="94" y="64" width="12" height="12" fill="#111"/></svg>';
-  if (s.v === 'tre'){ vis.innerHTML = '<div class="trow">' + KEYS.map((k) => '<figure><div style="width:' + (k === 'soundmark' ? 104 : 72) + 'px;height:84px" data-k="' + k + '"></div><figcaption>' + L[k].name + '</figcaption></figure>').join('') + '</div>';
+  if (s.v === 'tre'){ vis.innerHTML = '<div class="trow">' + KEYS.map((k) => '<figure><div style="width:' + (k === 'soundmark' ? 104 : 72) + 'px;height:84px" data-k="' + k + '"></div><figcaption data-k="' + k + '">' + tr(L[k].name) + '</figcaption></figure>').join('') + '</div>';
     vis._ic = KEYS.map((k) => makeIcon(vis.querySelector('[data-k="' + k + '"]'), k, L[k].c, 4)); }
   if (s.v === 'registra'){ vis.innerHTML = '<div class="recbox" style="width:100%;height:130px"><canvas></canvas><div class="build"></div></div>'; vis._ic = [makeIcon(vis.querySelector('.build'), 'tonica', L.tonica.c, 4, true)]; }
   if (s.v === 'pad') vis.innerHTML = '<canvas style="width:auto;height:100%;max-height:200px;aspect-ratio:1"></canvas>';
@@ -1213,8 +1388,8 @@ function goPost(){ clearTimeout(tTimer); show('post'); $('pcnt').innerHTML = seg
 document.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => { ac(); SFX.play('select'); if (S.post !== b.dataset.v) S.ask = null; S.post = b.dataset.v;
   if (S.post === 'cono') startCompass();   /* su iPhone il permesso della bussola si chiede qui, al tocco */
   document.querySelectorAll('.opt').forEach((o) => { o.setAttribute('aria-pressed', String(o === b)); o.classList.remove('hint'); });
-  $('pstage').setAttribute('aria-label', S.post === 'cono' ? 'Un cono che ascolta in una direzione' : 'Un cuscino per sedersi ad ascoltare');
-  $('phint').textContent = 'Tocca AVANTI per continuare.';
+  $('pstage').setAttribute('aria-label', tr(S.post === 'cono' ? 'Un cono che ascolta in una direzione' : 'Un cuscino per sedersi ad ascoltare'));
+  $('phint').textContent = tr('Tocca AVANTI per continuare.');
   keys(false, false, true, 'AVANTI'); }));
 
 /* AVANTI va tenuto premuto per confermare la postura */
@@ -1231,7 +1406,7 @@ kNext.addEventListener('click', (e) => { if (dis(kNext)){ SFX.play('error'); ret
   else if (cur === 'fx'){ ensureRendered(flowLayer()); nextLayer(); }
   else if (cur === 'mix') askLeave(); });
 const conf = $('conf');
-function askLeave(){ if (typeof conf.showModal === 'function') conf.showModal(); else if (confirm('Lasci l\'impressione? Dopo non si potrà più modificare.')) goFine(); }
+function askLeave(){ if (typeof conf.showModal === 'function') conf.showModal(); else if (confirm(tr('Lasci l\'impressione? Dopo non si potrà più modificare.'))) goFine(); }
 $('confNo').addEventListener('click', () => { SFX.play('blip'); conf.close(); });
 $('confSi').addEventListener('click', () => { conf.close(); SFX.play('done'); goFine(); });
 
@@ -1247,8 +1422,8 @@ document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', (e
 
 /* ======================= 3 · TRANSIZIONE ======================= */
 function startLayer(i){ layerIdx = i; const k = flowLayer(), prev = i > 0 ? KEYS[i - 1] : null; show('trans');
-  $('tnum').innerHTML = '<span class="sr">Strato ' + (i + 1) + ' di 3</span>' + seg7(pad2(i + 1), 34);
-  $('tname').textContent = L[k].name; $('tname').style.color = k === 'segnale' ? '#111' : L[k].c; $('tdef').textContent = L[k].def;
+  $('tnum').innerHTML = '<span class="sr">' + tr('Strato ') + (i + 1) + tr(' di 3') + '</span>' + seg7(pad2(i + 1), 34);
+  $('tname').textContent = tr(L[k].name); $('tname').style.color = k === 'segnale' ? '#111' : L[k].c; $('tdef').textContent = tr(L[k].def);
   const box = $('tico'); box.innerHTML = '<div style="position:absolute;inset:0"></div><div style="position:absolute;inset:0"></div>'; box.style.position = 'relative';
   const pv = prev ? makeIcon(box.children[0], prev, L[prev].c, 4) : null, nx = makeIcon(box.children[1], k, L[k].c, 4);
   if (pv){ pv.segs(() => true); nx.ghost(false); }
@@ -1291,39 +1466,39 @@ addEventListener('resize', refitPrompt);
 if (document.fonts){ if (document.fonts.ready) document.fonts.ready.then(refitPrompt); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitPrompt); }
 
 function layerHead(pre){ const k = flowLayer(), l = L[k];
-  makeIcon($(pre + 'ico'), k, l.c, 4).segs(() => true); $(pre + 'name').textContent = l.name;
-  $(pre + 'cnt').innerHTML = '<span class="sr">Strato ' + l.n + ' di 3</span>' + seg7(l.n + '/3', 15);
+  makeIcon($(pre + 'ico'), k, l.c, 4).segs(() => true); $(pre + 'name').textContent = tr(l.name);
+  $(pre + 'cnt').innerHTML = '<span class="sr">' + tr('Strato ') + l.n + tr(' di 3') + '</span>' + seg7(l.n + '/3', 15);
   $(pre + 'post').innerHTML = postChip(); }
 function goRec(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('rec'); layerHead('r');
   if (!S.ask) S.ask = {}; if (!S.ask[k]) S.ask[k] = l.prompt2 && S.post === 'cuscino' && Math.random() < 0.5 ? l.prompt2 : l.prompt;
-  $('rprompt').textContent = S.ask[k]; fitJustify($('rprompt'));
+  $('rprompt').textContent = tr(S.ask[k]); fitJustify($('rprompt'));
   buildIcon = makeIcon($('build'), k, l.c, 4, true); buildIcon.frac(st.frac); buildIcon.rot(st.recAng || 0, false); say('');
   drawScope($('scope'), null, null); recUI();
 }
 /* seconda schermata dello strato: la superficie degli effetti, più grande */
 function goFx(){ const k = flowLayer(), st = S.layer[k], l = L[k]; show('fx'); layerHead('x');
-  $('xprompt').textContent = 'Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ' + ASK[k];
-  ['t', 'r', 'b', 'l'].forEach((e) => { $('e' + e.toUpperCase()).innerHTML = '<span style="width:8px;height:8px;background:' + (e === 'b' ? '#111' : l.c) + ';display:inline-block"></span>' + l.edges[e]; });
+  $('xprompt').textContent = tr('Muovi il dito sul quadrato qui sotto per lasciare l\'impressione sonora. ') + tr(ASK[k]);
+  ['t', 'r', 'b', 'l'].forEach((e) => { $('e' + e.toUpperCase()).innerHTML = '<span style="width:8px;height:8px;background:' + (e === 'b' ? '#111' : l.c) + ';display:inline-block"></span>' + tr(l.edges[e]); });
   padF = st.pad; drawPad($('padc'), padF, l.c, 0, 0);
   onFrame = () => { if (padFlash){ padFlash--; drawPad($('padc'), padF, l.c, padFlash % 2 ? 1 : 0, 0); } };
   fxUI();
 }
-const postChip = () => (S.post === 'cono' ? '<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><polygon points="0,6 16,0 16,12" fill="#111"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="0" y="0" width="12" height="12" fill="#111"/></svg>') + ' ' + (S.post || '') + ' · ' + (S.post ? POST[S.post].ins : '');
+const postChip = () => (S.post === 'cono' ? '<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><polygon points="0,6 16,0 16,12" fill="#111"/></svg>' : '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="0" y="0" width="12" height="12" fill="#111"/></svg>') + ' ' + tr(S.post || '') + ' · ' + (S.post ? tr(POST[S.post].ins) : '');
 const ASK = { tonica: 'Che aspetto ha?', segnale: 'Che strumento potrebbe essere?', soundmark: 'Che cosa ti evoca?' };
 function recUI(){ if (cur === 'fx') return fxUI(); if (cur !== 'rec') return; const k = flowLayer(), st = S.layer[k], on = !!(REC && REC.on), ready = !!st.buf && !on;
   $('rtime').innerHTML = seg7('00:' + pad2(Math.floor(st.frac*REC_MS/1000)), 16);
-  if (on) say('registro… premi REC per fermare'); else if (st.decoding) say('preparo il suono…');
-  else if (st.buf) say('per registrare di nuovo schiacciare REC');
-  else if (!recStarting && !$('rstate').textContent) say('premi REC per registrare');
-  $('rhint').textContent = on ? 'sto registrando' : (st.buf ? 'registrato · AVANTI per gli effetti' : 'leggi, ascolta, poi premi REC');
+  if (on) say(tr('registro… premi REC per fermare')); else if (st.decoding) say(tr('preparo il suono…'));
+  else if (st.buf) say(tr('per registrare di nuovo schiacciare REC'));
+  else if (!recStarting && !$('rstate').textContent) say(tr('premi REC per registrare'));
+  $('rhint').textContent = tr(on ? 'sto registrando' : (st.buf ? 'registrato · AVANTI per gli effetti' : 'leggi, ascolta, poi premi REC'));
   const nrOn = !!st.buf && !on && !st.decoding && !S.demo; $('nrrow').hidden = !nrOn;
   if (nrOn && !nrBusy){ const v = st.nr == null ? NR_DEF : st.nr; $('nr').value = Math.round(v*100); nrLabel(v); }
   kRec.classList.toggle('rec-on', on); kRec.classList.toggle('hint', !st.buf && !on && !st.decoding);
-  $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', on ? 'Ferma la registrazione' : 'Registra');
+  $('pxRec').innerHTML = pix(on ? 'stop' : 'rec'); kRec.setAttribute('aria-label', tr(on ? 'Ferma la registrazione' : 'Registra'));
   keys(true, ready, ready, 'AVANTI'); }
 function fxUI(){ const k = flowLayer(), st = S.layer[k], ready = !!st.buf;
   $('pad').classList.toggle('wait', !ready); $('pad').classList.toggle('hint', ready && !st.pad);
-  $('phint2').textContent = st.pad ? 'effetto impresso · AVANTI per proseguire' : 'muovi il dito sulla superficie, oppure AVANTI';
+  $('phint2').textContent = tr(st.pad ? 'effetto impresso · AVANTI per proseguire' : 'muovi il dito sulla superficie, oppure AVANTI');
   keys(false, ready, ready, k === 'soundmark' ? 'MIX' : 'AVANTI'); }
 /* Registrazione come nel prototipo v2: MediaRecorder per il suono, un contesto audio a parte alla frequenza nativa
    del microfono per l'oscilloscopio (molti Android rifiutano di collegarlo a un contesto a 44,1 kHz).
@@ -1389,10 +1564,10 @@ function startCompass(){ if (compassOn) return;
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((r) => { if (r === 'granted') on(); }).catch(() => {}); else on(); } catch (e) {} }
 async function recStart(){ const k = flowLayer(), st = S.layer[k];
   if (recStarting) return;
-  if (micBlocked){ say('microfono non disponibile: scegli un file'); openPicker(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){ micBlocked = true; say('questo browser non registra: apri il link in Chrome o Safari, o scegli un file'); openPicker(); return; }
+  if (micBlocked){ say(tr('microfono non disponibile: scegli un file')); openPicker(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){ micBlocked = true; say(tr('questo browser non registra: apri il link in Chrome o Safari, o scegli un file')); openPicker(); return; }
   ac(); stopVoices(); audioSession('play-and-record');
-  recStarting = true; say('consenti il microfono…');
+  recStarting = true; say(tr('consenti il microfono…'));
   let stream = null;
   try {
     stream = await openMic();
@@ -1403,20 +1578,20 @@ async function recStart(){ const k = flowLayer(), st = S.layer[k];
     st.frac = 0; st.pad = null; st.buf = null; padF = null; drawPad($('padc'), null, L[k].c, 0, 0); buildIcon.frac(0); buildIcon.rot(0, true);
     REC = { on: true, k, rec, an, t0: performance.now(), ang: 0 };
     rec.onstop = async () => { stream.getTracks().forEach((t) => t.stop()); try { if (srcN) srcN.disconnect(); } catch (e) {} afterMic();
-      if (!chunks.length){ say('registrazione vuota: riprova'); recUI(); return; }
+      if (!chunks.length){ say(tr('registrazione vuota: riprova')); recUI(); return; }
       st.decoding = true; recUI();
       try { st.buf = await ac().decodeAudioData(await new Blob(chunks, { type: rec.mimeType || mime || '' }).arrayBuffer()); engLoad(k, st.buf); setTimeout(() => engPrepare(k), 30); }
-      catch (e) { say('questo browser non riesce ad aprire la registrazione: scegli un file'); }
+      catch (e) { say(tr('questo browser non riesce ad aprire la registrazione: scegli un file')); }
       st.decoding = false; if (cur === 'rec' && flowLayer() === k) recUI(); };
     rec.start(250); geoStart(k); recStarting = false; recUI(); requestAnimationFrame(recLoop);
   } catch (e) {
     recStarting = false; if (stream) stream.getTracks().forEach((t) => t.stop()); afterMic();
     const n = e && e.name;
     SFX.play('error');
-    if (n === 'NotAllowedError' || n === 'SecurityError'){ micBlocked = true; say('permesso del microfono negato: abilitalo nelle impostazioni del browser, o tocca REC per scegliere un file'); }
-    else if (n === 'NotFoundError') say('nessun microfono trovato: tocca REC per scegliere un file');
-    else if (n === 'NotReadableError') say('il microfono è occupato da un\'altra app: chiudila e riprova');
-    else say('non riesco ad avviare la registrazione (' + (n || 'errore') + ')');
+    if (n === 'NotAllowedError' || n === 'SecurityError'){ micBlocked = true; say(tr('permesso del microfono negato: abilitalo nelle impostazioni del browser, o tocca REC per scegliere un file')); }
+    else if (n === 'NotFoundError') say(tr('nessun microfono trovato: tocca REC per scegliere un file'));
+    else if (n === 'NotReadableError') say(tr('il microfono è occupato da un\'altra app: chiudila e riprova'));
+    else say(tr('non riesco ad avviare la registrazione (') + (n || tr('errore')) + ')');
   }
 }
 /* la figura si riempie e ruota a scatti mentre registri; se fermi, resta dov'era e com'era */
@@ -1430,17 +1605,17 @@ function recStop(){ if (!REC || !REC.on) return; const st = S.layer[REC.k];
   setTimeout(() => SFX.play(st.frac >= 1 ? 'done' : 'stop'), 250); }
 /* cursore: il numero segue il dito, la pulizia si ricalcola quando lo stacchi */
 let nrBusy = false;
-function nrLabel(v){ $('nrv').textContent = v <= 0 ? 'lasciato tutto' : (v < 0.25 ? 'tolto poco' : (v < 0.6 ? 'tolto in parte' : 'tolto molto')); }
+function nrLabel(v){ $('nrv').textContent = tr(v <= 0 ? 'lasciato tutto' : (v < 0.25 ? 'tolto poco' : (v < 0.6 ? 'tolto in parte' : 'tolto molto'))); }
 $('nr').addEventListener('input', () => nrLabel($('nr').value/100));
 $('nr').addEventListener('change', () => { const k = flowLayer(), v = $('nr').value/100; if (cur !== 'rec' || !S.layer[k].buf) return;
-  nrBusy = true; $('nrrow').classList.add('busy'); $('nrv').textContent = 'pulisco…';
+  nrBusy = true; $('nrrow').classList.add('busy'); $('nrv').textContent = tr('pulisco…');
   setTimeout(() => { try { engDenoise(k, v); } catch (e) {} nrBusy = false; $('nrrow').classList.remove('busy'); nrLabel(v); }, 30); });
 function recAbort(){ if (REC && REC.on){ REC.on = false; try { REC.rec.stop(); } catch (e) {} geoEnd(true); } REC = null; }
 kRec.addEventListener('click', () => { if (dis(kRec) || cur !== 'rec') return; if (REC && REC.on) recStop(); else if (micBlocked) openPicker(); else recStart(); });
 /* in alternativa al microfono: un file audio dal telefono */
 $('filein').addEventListener('change', async (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f || cur !== 'rec') return; const k = flowLayer(), st = S.layer[k];
-  say('apro ' + f.name + '…'); try { const b = await ac().decodeAudioData(await f.arrayBuffer()); st.buf = b; engLoad(k, b); setTimeout(() => engPrepare(k), 30); st.frac = clamp(b.duration/(REC_MS/1000), 0.04, 1); st.pad = null; buildIcon.frac(st.frac); requestGeo(k); recUI(); }
-  catch (e) { say('il file non si apre: prova WAV, MP3 o M4A'); } });
+  say(tr('apro ') + f.name + '…'); try { const b = await ac().decodeAudioData(await f.arrayBuffer()); st.buf = b; engLoad(k, b); setTimeout(() => engPrepare(k), 30); st.frac = clamp(b.duration/(REC_MS/1000), 0.04, 1); st.pad = null; buildIcon.frac(st.frac); requestGeo(k); recUI(); }
+  catch (e) { say(tr('il file non si apre: prova WAV, MP3 o M4A')); } });
 
 /* superficie: il dito trasforma il suono; fermo per 1,5 secondi fissa l'impressione */
 /* Superficie come un kaoss pad: il dito si muove libero e veloce, il suono segue in tempo reale.
@@ -1468,7 +1643,7 @@ kPlay.addEventListener('click', () => { if (dis(kPlay)){ SFX.play('error'); retu
   if (isPlaying() && !(PLAY.mode === 'pad' && !PLAY.held)){ stopVoices(); SFX.play('stop'); return; } SFX.play('play');
   if (cur === 'rec' || cur === 'fx'){ clearTimeout(padStopT); if (PLAY || engPlay([flowLayer()], 'pad')){ PLAY.held = true; setPlayIcon(true); } }
   if (cur === 'mix'){ mixPlayed = true; const ks = KEYS.filter((k) => MIXON[k]);
-    if (!renderedReady(ks)){ if (mixWaiting) return; mixWaiting = true; kPlay.classList.remove('hint'); $('mhint').textContent = 'Preparo il mix…'; $('mhint').classList.add('loading'); kPlay.setAttribute('aria-busy', 'true');
+    if (!renderedReady(ks)){ if (mixWaiting) return; mixWaiting = true; kPlay.classList.remove('hint'); $('mhint').textContent = tr('Preparo il mix…'); $('mhint').classList.add('loading'); kPlay.setAttribute('aria-busy', 'true');
       Promise.all(ks.map(ensureRendered)).then(() => { mixWaiting = false; kPlay.removeAttribute('aria-busy'); $('mhint').classList.remove('loading'); if (cur === 'mix' && !isPlaying() && engPlay(KEYS.filter((k) => MIXON[k]), 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); });
       return; }
     if (engPlay(ks, 'mix')){ PLAY.held = true; setPlayIcon(true); } mixUI(); } });
@@ -1486,7 +1661,7 @@ const MIXON = { tonica: true, segnale: true, soundmark: true };
 function goMix(){ show('mix'); mixPlayed = false; KEYS.forEach((k) => ensureRendered(k)); $('mcnt').innerHTML = seg7('3/3', 15); keys(false, true, true, 'LASCIA');
   KEYS.forEach((k) => { MIXON[k] = true; });
   track = makeTrack($('track'), () => S.layer);
-  $('mrows').innerHTML = ROWS.map(([k, n]) => '<button type="button" class="mrow" id="row-' + k + '" data-k="' + k + '" aria-pressed="true"><i style="background:' + L[k].c + '"></i><span>' + n + (S.layer[k].frac < 1 ? ' <small style="color:#6b6b66">· incompleta</small>' : '') + '</span><span class="v" id="vol-' + k + '"></span><span class="v" id="vel-' + k + '"></span></button>').join('');
+  $('mrows').innerHTML = ROWS.map(([k, n]) => '<button type="button" class="mrow" id="row-' + k + '" data-k="' + k + '" aria-pressed="true"><i style="background:' + L[k].c + '"></i><span>' + tr(n) + (S.layer[k].frac < 1 ? ' <small style="color:#6b6b66">· ' + tr('incompleta') + '</small>' : '') + '</span><span class="v" id="vol-' + k + '"></span><span class="v" id="vel-' + k + '"></span></button>').join('');
   $('mrows').querySelectorAll('.mrow').forEach((b) => b.addEventListener('click', () => toggleLayer(b.dataset.k)));
   readouts(); mixUI();
   onFrame = (f) => { track.render(f, active || (performance.now() - lastActive < 900 ? lastHit : null), isPlaying(), MIXON); };
@@ -1505,17 +1680,17 @@ function mixUI(){ if (cur !== 'mix') return; const playing = isPlaying(), solo =
   kPlay.classList.toggle('hint', !playing && !mixPlayed);
   KEYS.forEach((k) => { const r = $('row-' + k); if (r){ r.setAttribute('aria-pressed', String(MIXON[k])); r.classList.toggle('off', !MIXON[k]); } });
   $('track').classList.toggle('locked', !playing);
-  if (!active) $('mhint').textContent = !playing ? 'Premi PLAY: mentre la traccia suona puoi toccare le figure e modificarle.'
-    : (solo.length === 1 ? 'Solo ' + L[solo[0]].name.toLowerCase() + '. Tocca le righe sotto per accendere o spegnere gli strati.' : 'Tocca una figura e trascina il dito. Le righe sotto accendono e spengono gli strati.');
+  if (!active) $('mhint').textContent = !playing ? tr('Premi PLAY: mentre la traccia suona puoi toccare le figure e modificarle.')
+    : (solo.length === 1 ? tr('Solo ') + tr(L[solo[0]].name).toLowerCase() + tr('. Tocca le righe sotto per accendere o spegnere gli strati.') : tr('Tocca una figura e trascina il dito. Le righe sotto accendono e spengono gli strati.'));
 }
 let lastHit = null;
 function readouts(){ KEYS.forEach((k) => { const p = params(k), db = Math.round(20*Math.log10(Math.max(0.05, p.gain)));
   $('vol-' + k).innerHTML = 'vol ' + seg7((db >= 0 ? ' ' : '') + db, 15) + ' dB'; $('vel-' + k).innerHTML = 'pitch ' + seg7(p.rate.toFixed(1), 15) + '×'; });
   const owner = active ? (active === 'tonica' ? 'tonica' : (active.startsWith('seg') ? 'segnale' : 'soundmark')) : null;
   KEYS.forEach((k) => $('row-' + k).classList.toggle('on', k === owner));
-  if (!active){ mixUI(); return; } $('mhint').textContent = ({ tonica: 'Stella: girala per il volume, tira un raggio verso fuori o verso il centro per il pitch.',
+  if (!active){ mixUI(); return; } $('mhint').textContent = tr(({ tonica: 'Stella: girala per il volume, tira un raggio verso fuori o verso il centro per il pitch.',
     segB: 'Cerchio grande: allargalo o stringilo per il volume del segnale.', segS: 'Cerchio piccolo: più grande è più grave e lento, più piccolo più acuto.',
-    smV: 'Corda bassa: tirala per il volume del soundmark.', smP: 'Corda alta: più tesa suona più acuta.' })[active]; }
+    smV: 'Corda bassa: tirala per il volume del soundmark.', smP: 'Corda alta: più tesa suona più acuta.' })[active]); }
 function svgPt(e){ const svg = $('track'), p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
 let drag = null;
 $('track').addEventListener('pointerdown', (e) => { if (!isPlaying()){ SFX.play('error'); const m = $('mhint'); m.classList.remove('blink'); void m.offsetWidth; m.classList.add('blink'); setTimeout(() => m.classList.remove('blink'), 1600); return; } const p = svgPt(e), h = track.hit(p.x, p.y); if (!h) return; $('track').setPointerCapture(e.pointerId); active = h; lastHit = h; SFX.play('select');
@@ -1594,23 +1769,23 @@ function impressionMeta(){ const layers = {}, pts = KEYS.map((k) => S.layer[k].b
   return { post: S.post, geo, layers, dur: MIX_SEC }; }
 let lastWav = null, lastBytes = null, lastId = null, sending = false;
 /* il file dell'impressione si prepara una volta sola e serve sia per l'invio sia per lo scaricamento */
-async function impressionBytes(){ if (!lastBytes){ const buf = await renderImpression(); if (!buf) throw new Error('nessuna traccia accesa'); lastBytes = wav(buf); lastWav = null; } return lastBytes; }
+async function impressionBytes(){ if (!lastBytes){ const buf = await renderImpression(); if (!buf) throw new Error(tr('nessuna traccia accesa')); lastBytes = wav(buf); lastWav = null; } return lastBytes; }
 async function sendImpression(){
   const msg = $('fmsg'), num = $('fnum'), retry = $('fretry'); retry.hidden = true;
-  if (S.demo){ msg.textContent = 'Questa è la dimostrazione: niente viene inviato alla mappa.'; num.textContent = ''; return; }
-  if (!SERVER){ msg.textContent = 'La mappa non è collegata: l\'impressione non è stata inviata. Puoi scaricarla sul telefono.'; num.textContent = ''; return; }
+  if (S.demo){ msg.textContent = tr('Questa è la dimostrazione: niente viene inviato alla mappa.'); num.textContent = ''; return; }
+  if (!SERVER){ msg.textContent = tr('La mappa non è collegata: l\'impressione non è stata inviata. Puoi scaricarla sul telefono.'); num.textContent = ''; return; }
   if (sending) return; sending = true;
   try {
-    msg.textContent = 'Preparo il suono…'; num.textContent = '';
+    msg.textContent = tr('Preparo il suono…'); num.textContent = '';
     if (!lastWav) lastWav = b64(await impressionBytes());
-    msg.textContent = 'Invio alla mappa…';
+    msg.textContent = tr('Invio alla mappa…');
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000);
     const r = await fetch(SERVER + '/api/impressioni', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: impressionMeta(), wav: lastWav }), signal: ctrl.signal });
-    clearTimeout(to); if (!r.ok) throw new Error('il server ha risposto ' + r.status);
+    clearTimeout(to); if (!r.ok) throw new Error(tr('il server ha risposto ') + r.status);
     const j = await r.json(); SFX.play('done');
-    msg.textContent = 'Ora suona sulla mappa dell\'androne, ' + (impressionMeta().geo ? 'nel punto in cui l\'hai registrata' : 'vicino all\'androne (la posizione non è arrivata)') + ', insieme a quelle degli altri.';
-    lastId = j.id; num.textContent = 'impressione n. ' + j.id + ' · ' + (S.post || ''); mapLink();
-  } catch (e) { SFX.play('error'); msg.textContent = 'Non sono riuscito a mandarla alla mappa (' + (e.name === 'AbortError' ? 'tempo scaduto' : e.message) + ').'; num.textContent = ''; retry.hidden = false; }
+    msg.textContent = tr('Ora suona sulla mappa dell\'androne, ') + tr(impressionMeta().geo ? 'nel punto in cui l\'hai registrata' : 'vicino all\'androne (la posizione non è arrivata)') + tr(', insieme a quelle degli altri.');
+    lastId = j.id; num.textContent = tr('impressione n. ') + j.id + ' · ' + tr(S.post || ''); mapLink();
+  } catch (e) { SFX.play('error'); msg.textContent = tr('Non sono riuscito a mandarla alla mappa (') + (e.name === 'AbortError' ? tr('tempo scaduto') : e.message) + ').'; num.textContent = ''; retry.hidden = false; }
   sending = false;
 }
 /* collegamento alla mappa: con il numero, la mappa si apre già sulla propria impressione */
@@ -1620,14 +1795,14 @@ function goFine(){ show('fine'); keys(false, false, false); lastWav = null; last
   onFrame = null; sendImpression(); }
 $('fretry').addEventListener('click', () => sendImpression());
 /* scarica: il mix di 20 s in WAV, con il numero sulla mappa se c'è, altrimenti data e ora */
-$('fdown').addEventListener('click', async () => { const b = $('fdown'); if (b.dataset.busy) return; b.dataset.busy = '1'; const t0 = b.textContent; b.textContent = 'preparo il file…';
+$('fdown').addEventListener('click', async () => { const b = $('fdown'); if (b.dataset.busy) return; b.dataset.busy = '1'; const t0 = b.textContent; b.textContent = tr('preparo il file…');
   try { const bytes = await impressionBytes(), d = new Date(), p2 = (n) => String(n).padStart(2, '0');
     const name = 'impressione-sonora-' + (lastId ? 'n' + lastId : d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes())) + '.wav';
     const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000); b.textContent = 'scaricata'; setTimeout(() => { b.textContent = t0; }, 2500); SFX.play('done'); }
-  catch (e) { b.textContent = t0; $('fmsg').textContent = 'Non sono riuscito a preparare il file (' + e.message + ').'; }
+    setTimeout(() => URL.revokeObjectURL(url), 60000); b.textContent = tr('scaricata'); setTimeout(() => { b.textContent = t0; }, 2500); SFX.play('done'); }
+  catch (e) { b.textContent = t0; $('fmsg').textContent = tr('Non sono riuscito a preparare il file (') + e.message + ').'; }
   delete b.dataset.busy; });
-$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.ask = null; S.demo = false; lastWav = null; lastBytes = null; lastId = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = 'scegli una forma'; show('tut'); tutGo(0); });
+$('frestart').addEventListener('click', () => { if (sending) return; KEYS.forEach((k) => { S.layer[k] = freshLayer(); ES[E2[k]].raw = null; ES[E2[k]].pad = null; ES[E2[k]].eff = null; }); S.post = null; S.ask = null; S.demo = false; lastWav = null; lastBytes = null; lastId = null; document.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', 'false')); $('phint').textContent = tr('scegli una forma'); show('tut'); tutGo(0); });
 
 window.addEventListener('resize', () => { if (cur === 'fx') drawPad($('padc'), padF, L[flowLayer()].c, 0, 0); if (cur === 'rec') drawScope($('scope'), null, null); });
 
@@ -1635,6 +1810,8 @@ window.addEventListener('resize', () => { if (cur === 'fx') drawPad($('padc'), p
 window.__impressione = { ES, padWeights, get PLAY(){ return PLAY; }, get ctx(){ return ctx; } };
 
 /* avvio */
+setLang(LANG);
+$('tlang').addEventListener('click', (e) => { e.stopPropagation(); setLang(LANG === 'it' ? 'en' : 'it'); if (cur === 'tut') tutText(tStep); });
 keys(false, false, false);
 const jump = (location.hash || '').slice(1);
 if (jump === 'mix' || jump === 'fine'){ S.post = 'cono'; S.demo = true; KEYS.forEach((k) => { S.layer[k].frac = 1; }); loadDemo(); if (jump === 'mix') goMix(); else goFine(); }
